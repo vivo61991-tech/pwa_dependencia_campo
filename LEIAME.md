@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v2.1.0)
+# Painel - Dependência de Campo (v2.1.1)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -34,8 +34,8 @@ Dependência que sobe é ruim: ▲ aparece em vermelho e ▼ em verde.
 - **Faixa dos dados:** mostra "dados até". Ao tocar, abre o detalhe: Dados até, Linhas, Total de atividades (base inteira), Intervalo da base (com o período da visão por dia), avisos ou erros e o botão "Buscar dados novos".
 - **Clusters:** aparecem num fundo um pouco mais escuro que o das regionais.
 - **Card principal:**
-  - ‹ data ›: no modo Dia, tocar na data ou em **Calendário** abre um calendário só com os dias que existem no arquivo.
-  - Cápsulas DOM a SÁB (modo Dia): tocar num dia compara segunda com segunda, terça com terça…; tocar de novo, ou no ✕, volta aos dias corridos.
+  - ‹ data ›: no modo Dia, tocar na data abre um calendário só com os dias que existem no arquivo.
+  - Menu "Todos os dias / Só segundas…" (modo Dia): compara segunda com segunda, terça com terça…
   - Dependência em destaque, com a situação, a variação e a distância da mediana, e a régua com a marca da mediana.
   - Gráfico de atividades: com chamada embaixo, sem chamada em cima, linha da Dependência no eixo direito e etiquetas na cor da situação.
   - Gráfico da Dependência, com a mediana tracejada.

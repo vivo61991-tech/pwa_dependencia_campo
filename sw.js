@@ -1,5 +1,5 @@
 /* Dependência de Campo — service worker */
-const VERSION = '2.1.0';
+const VERSION = '2.1.1';
 const CACHE = 'dc-painel-v' + VERSION;
 const CORE = ['./', 'index.html', 'app.js?v=' + VERSION, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 

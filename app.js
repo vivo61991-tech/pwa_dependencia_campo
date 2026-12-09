@@ -1,7 +1,7 @@
 /* Painel - Dependência de Campo — app (modelo da Repaginação do Nível de Serviço) */
 (function () {
   'use strict';
-  const APP_VERSION = '2.1.0';
+  const APP_VERSION = '2.1.1';
   const $ = s => document.querySelector(s);
 
   // ---------------- Regras ----------------
@@ -168,7 +168,7 @@
   let D = null;              // dados em uso (última versão válida)
   let info = null;           // { origem: 'publicado' | 'cópia', quando }
   let prob = null;           // { tipo: 'bad' | 'warn', titulo, itens[] } — problema com o data.txt publicado
-  const S = { per: 'DIA', wd: -1, sel: null, fim: null, esc: null, abertas: new Set(), qtd: {}, ord: 'ATIV', dir: -1, todos: false, faixa: false, alvo: null };
+  const S = { per: 'DIA', wd: -1, sel: null, fim: null, esc: null, abertas: new Set(), qtd: {}, ord: 'ATIV', dir: -1, todos: false, faixa: false, alvo: null, menu: false };
   let P = [];
 
   const zero = { a: 0, c: 0 };
@@ -433,17 +433,16 @@
     const completos = cur.completo && prev && prev.completo;
     const temParcial = P.slice(ini, ini + k).some(p => !p.completo);
     const legParc = `<span><i class="hch"></i>${S.per === 'SEMANA' ? 'semana em aberto' : 'mês em aberto'} (parcial)</span>`;
-    // comparar o mesmo dia da semana (segunda com segunda…): só no modo Dia
+    // comparar o mesmo dia da semana (segunda com segunda…): menu "Todos os dias / Só segundas…", só no modo Dia
     const diasDisp = S.per === 'DIA' ? new Set(lista('DIA').map(p => wdDe(p.inicio))) : null;
-    const wdf = S.per !== 'DIA' ? '' : `<div class="wdf" role="group" aria-label="Comparar o mesmo dia da semana">${[0, 1, 2, 3, 4, 5, 6].map(w => `<button data-wd="${w}" class="${w === 0 ? 'dom' : ''}${S.wd === w ? ' on' : ''}" aria-pressed="${S.wd === w}" ${diasDisp.has(w) ? '' : 'disabled'}>${WD[w].toUpperCase()}</button>`).join('')}${S.wd >= 0 ? '<button class="wdx" data-wd="-1" aria-label="Voltar aos dias corridos">✕</button>' : ''}</div>`;
-    const calBtn = S.per !== 'DIA' ? '' : `<button class="chip calchip" data-act="cal" aria-label="Escolher o dia no calendário">${IC.cal}Calendário</button>`;
+    const wdMenu = S.per !== 'DIA' ? '' : `<div class="wdbox"><button class="chip${S.wd >= 0 ? ' on' : ''}" data-act="menu" aria-haspopup="menu" aria-expanded="${S.menu}">${S.wd < 0 ? 'Todos os dias' : 'Só ' + WDP[S.wd]} ${IC.dd}</button>
+      ${S.menu ? `<div class="menu" role="menu"><button data-wd="-1" class="${S.wd < 0 ? 'on' : ''}">Todos os dias ${S.wd < 0 ? IC.ck : ''}</button><hr>${[1, 2, 3, 4, 5, 6, 0].filter(w => diasDisp.has(w)).map(w => `<button data-wd="${w}" class="${S.wd === w ? 'on' : ''}">Só ${WDP[w]} ${S.wd === w ? IC.ck : ''}</button>`).join('')}</div>` : ''}</div>`;
     const tag = S.esc ? `<button class="tagx" data-act="semesc" aria-label="Voltar para todas as regionais">${esc(escNome(S.esc))}<b aria-hidden="true">✕</b></button>` : '';
     const kv = [['Atividades', v.a, vp && vp.a, 'neu'], ['Com chamada', v.c, vp && vp.c, 'mau'], ['Sem chamada', v.a - v.c, vp && vp.a - vp.c, 'bom']];
     const medTxt = demais();
     const dTxt = S.per === 'DIA' ? `<button class="d dbt" data-act="cal" aria-label="Escolher o dia no calendário">${esc(rotulo(cur))}<small>${subRotulo(cur, ult)}</small></button>` : `<span class="d">${esc(rotulo(cur))}<small>${subRotulo(cur, ult)}</small></span>`;
     return `<section class="card" id="cPrin">
-     <div class="ch"><div class="nav"><button class="a" data-act="prev" ${S.sel === 0 ? 'disabled' : ''} aria-label="${unid()} anterior">${IC.l}</button>${dTxt}<button class="a" data-act="next" ${ult ? 'disabled' : ''} aria-label="próximo ${unid()}">${IC.r}</button></div>${calBtn}</div>
-     ${wdf}
+     <div class="ch"><div class="nav"><button class="a" data-act="prev" ${S.sel === 0 ? 'disabled' : ''} aria-label="${unid()} anterior">${IC.l}</button>${dTxt}<button class="a" data-act="next" ${ult ? 'disabled' : ''} aria-label="próximo ${unid()}">${IC.r}</button></div>${wdMenu}</div>
      <div class="lbl">Dependência de Campo${tag}</div>
      <div class="hero"><div class="big num">${pct(dc)}</div><div style="padding-bottom:5px"><span class="pill ${st}">${STXT[st]}</span></div></div>
      <div class="vs">${prev ? `${varDC(dc, dcp)} vs ${esc(vsRotulo(prev))} · ` : ''}${dist == null ? '' : `<b class="${dist <= 0 ? 'up' : 'dn'}">${pp(dist)} ${dist <= 0 ? 'abaixo' : 'acima'} da mediana</b>`}</div>
@@ -598,12 +597,14 @@
   // ---------------- ações ----------------
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-per],[data-wd],[data-act],[data-i],[data-reg],[data-exp],[data-ord],[data-mais],#bLimpar');
-    if (!b) return;
+    if (!b) { if (S.menu) manter(() => { S.menu = false; }); return; }
     const d = b.dataset;
     if (b.id === 'bLimpar') { if (!b.disabled) { S.wd = -1; S.esc = null; reinicia(); render(true); scrollTo({ top: 0, behavior: 'smooth' }); toast('Voltou para a data mais recente e todas as regionais.'); } return; }
     if (!D && d.act !== 'buscar') return;
     if (d.per) { if (S.per !== d.per) { S.per = d.per; S.wd = -1; reinicia(); render(true); } return; }
-    if (d.wd != null) { const w = +d.wd; S.wd = w === S.wd ? -1 : w; reinicia(); render(true); return; }
+    if (d.wd != null) { const w = +d.wd; S.menu = false; if (w !== S.wd) { S.wd = w; reinicia(); render(true); } else manter(() => {}); return; }
+    if (d.act === 'menu') { manter(() => { S.menu = !S.menu; }); return; }
+    if (S.menu) S.menu = false;   // qualquer outro toque fecha o menu
     if (d.i != null) { manter(() => { S.sel = +d.i; }); return; }
     if (d.exp != null) { manter(() => { if (S.abertas.has(d.exp)) S.abertas.delete(d.exp); else S.abertas.add(d.exp); }); return; }
     if (d.ord) { manter(() => { if (S.ord === d.ord) S.dir = -S.dir; else { S.ord = d.ord; S.dir = -1; } }); return; }
@@ -627,6 +628,7 @@
   });
   document.addEventListener('keydown', e => {
     if (!D) return;
+    if (e.key === 'Escape' && S.menu) { manter(() => { S.menu = false; }); return; }
     if (e.key === 'ArrowLeft' && S.sel > 0) manter(() => { S.sel--; });
     if (e.key === 'ArrowRight' && S.sel < P.length - 1) manter(() => { S.sel++; });
   });
