@@ -154,13 +154,49 @@ tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--p700)}
 .vazio{text-align:center;padding:26px 8px;color:var(--ink2)}
 .toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%) translateY(10px);background:var(--p900);color:#fff;font-size:13px;padding:10px 14px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
+/* comparar o mesmo dia da semana (modo Dia) */
+.wdf{display:flex;gap:5px;align-items:center;margin:0 0 12px}
+.wdf button{flex:1 1 0;min-width:0;height:30px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:11.5px;font-weight:700;letter-spacing:.2px}
+.wdf button.dom{color:var(--bad)}
+.wdf button.on{background:var(--p700);border-color:var(--p700);color:#fff}
+.wdf button:disabled{opacity:.4;cursor:default}
+.wdf .wdx{flex:0 0 30px;background:#FFF4E3;border-color:#FFD9A0;color:#B86A00}
+.calchip{margin-left:auto}
+.calchip svg{margin-right:2px}
+.nav .dbt{border-radius:10px;padding:2px 4px}
+.nav .dbt:active{background:var(--p50)}
+.nav .dbt small{text-decoration:underline dotted;text-underline-offset:2px}
+/* calendário */
+.sheet-bg{position:fixed;inset:0;background:rgba(20,8,40,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + var(--safe-b))}
+.sheet.cal{background:var(--card);width:100%;max-width:420px;border-radius:20px;padding:14px;box-shadow:0 18px 50px rgba(20,8,40,.35)}
+.caltop{display:flex;align-items:center;gap:8px}
+.caltop h3{flex:1;margin:0;font-size:17px}
+.calx{border:1px solid var(--line);border-radius:99px;height:32px;padding:0 11px;font-weight:650;font-size:13px;color:var(--ink2)}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin:12px 0 8px}
+.calnav b{font-size:15px}
+.calnav .a{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;color:var(--p700)}
+.calnav .a:disabled{color:var(--ink3);opacity:.45;cursor:default}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.calg i{font-style:normal;font-size:11px;font-weight:700;color:var(--ink3);padding:2px 0 4px}
+.calg i.dom{color:var(--bad)}
+.cd{height:40px;border-radius:10px;font-weight:650;font-variant-numeric:tabular-nums;display:grid;place-items:center;font-size:14px}
+button.cd{background:var(--p50);color:var(--p700)}
+button.cd.dom{color:var(--bad)}
+button.cd.on{background:var(--p700);color:#fff}
+.cd.off{color:#d4cddc}
+/* clusters: fundo um pouco mais escuro que o das regionais */
+.rw.cl{background:#f2ecf8;border-top:1px solid #e7ddf1;margin:0 -14px;padding:8px 14px}
+.rw.cl.sel{background:var(--p100)}
+.ordbar .seg button{padding:6px 2px;font-size:12.5px}
+.bstrip .det .lin small.sm{display:block;font-size:11px;color:var(--ink3);font-weight:500}
+td small.ate2{display:block;line-height:1.1}
 </style></head>
 <body>
 <header><div class="wrap"><div class="hrow">
   <h1>Dependência de Campo</h1>
   <button class="ib" id="bLimpar" aria-label="Limpar filtros: voltar para a data mais recente e todas as regionais" title="Limpar filtros" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h14l-5.5 6.5V17l-3 2v-8.5z"/><path d="M16 14l5 5M21 14l-5 5"/></svg></button>
 </div></div></header>
-<div class="sub"><div class="wrap"><div class="seg" id="segPer"><button data-per="DIA">Dia</button><button data-per="MES">Mês</button></div></div></div>
+<div class="sub"><div class="wrap"><div class="seg" id="segPer"><button data-per="DIA">Dia</button><button data-per="SEMANA">Semana</button><button data-per="MES">Mês</button></div></div></div>
 <main class="wrap" id="main"><div class="card vazio">Carregando os dados…</div></main>
 <div class="toast" id="toast"></div>
 <script>
@@ -183,5 +219,5 @@ tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--p700)}
   setTimeout(function () { aviso('Demorou demais para abrir. Normalmente é uma versão antiga do app guardada no aparelho.'); }, 20000);
 })();
 </script>
-<script src="app.js?v=2.0.1"></script>
+<script src="app.js?v=2.1.0"></script>
 </body></html>

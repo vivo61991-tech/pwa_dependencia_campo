@@ -1,7 +1,7 @@
 /* Painel - Dependência de Campo — app (modelo da Repaginação do Nível de Serviço) */
 (function () {
   'use strict';
-  const APP_VERSION = '2.0.1';
+  const APP_VERSION = '2.1.0';
   const $ = s => document.querySelector(s);
 
   // ---------------- Regras ----------------
@@ -37,6 +37,7 @@
     ck: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
     tg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
+    cal: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     upA: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   };
   let tt;
@@ -167,7 +168,7 @@
   let D = null;              // dados em uso (última versão válida)
   let info = null;           // { origem: 'publicado' | 'cópia', quando }
   let prob = null;           // { tipo: 'bad' | 'warn', titulo, itens[] } — problema com o data.txt publicado
-  const S = { per: 'DIA', wd: -1, sel: null, fim: null, esc: null, abertas: new Set(), qtd: {}, ord: 'ATIV', dir: -1, todos: false, menu: false, faixa: false };
+  const S = { per: 'DIA', wd: -1, sel: null, fim: null, esc: null, abertas: new Set(), qtd: {}, ord: 'ATIV', dir: -1, todos: false, faixa: false, alvo: null };
   let P = [];
 
   const zero = { a: 0, c: 0 };
@@ -199,25 +200,55 @@
   const COM = '#642A90', SEM = '#cbb3e3';
   const escNome = e => !e ? '' : e.cl ? `${nomeReg(e.reg)} › ${e.cl}` : nomeReg(e.reg);
 
+  // visão semanal: montada a partir dos dias do arquivo (semana de segunda a domingo)
+  let SEMANAS = null;
+  function setD(d) { D = d; SEMANAS = null; }
+  function semanas() {
+    const m = new Map(), DIA = 864e5;
+    for (const d of D.per) {
+      if (d.tipo !== 'DIA') continue;
+      const [y, mo, dd] = ymd(d.inicio), t = Date.UTC(y, mo - 1, dd), wd = new Date(t).getUTCDay();
+      const seg = new Date(t - ((wd + 6) % 7) * DIA).toISOString().slice(0, 10);
+      let w = m.get(seg);
+      if (!w) { w = { tipo: 'SEMANA', inicio: seg, fim: new Date(Date.parse(seg + 'T00:00:00Z') + 6 * DIA).toISOString().slice(0, 10), dias: 0, diasPeriodo: 7, a: 0, c: 0, regs: {} }; m.set(seg, w); }
+      w.dias++; w.a += d.a; w.c += d.c;
+      for (const rn of Object.keys(d.regs)) {
+        const R = d.regs[rn], WR = w.regs[rn] || (w.regs[rn] = { a: 0, c: 0, cls: {} });
+        WR.a += R.a; WR.c += R.c;
+        for (const cn of Object.keys(R.cls)) { const C = R.cls[cn], X = WR.cls[cn] || (WR.cls[cn] = { a: 0, c: 0 }); X.a += C.a; X.c += C.c; }
+      }
+    }
+    const out = [...m.values()].sort((a, b) => a.inicio.localeCompare(b.inicio));
+    out.forEach(w => { w.completo = w.dias === 7; });
+    return out;
+  }
+  function lista(t) { if (!D) return []; if (t === 'SEMANA') return SEMANAS || (SEMANAS = semanas()); return D.per.filter(p => p.tipo === t); }
   function periodos() {
-    let s = D.per.filter(p => p.tipo === S.per);
+    let s = lista(S.per);
     if (S.per === 'DIA' && S.wd >= 0) s = s.filter(p => wdDe(p.inicio) === S.wd);
     return s;
   }
-  const unid = () => S.per === 'DIA' ? 'dia' : 'mês';
+  const unid = () => S.per === 'DIA' ? 'dia' : S.per === 'SEMANA' ? 'semana' : 'mês';
+  const demais = () => S.per === 'DIA' ? (S.wd >= 0 ? `das demais ${WDP[S.wd]}` : 'dos demais dias') : S.per === 'SEMANA' ? 'das demais semanas' : 'dos demais meses';
+  const antTxt = () => S.per === 'DIA' ? (S.wd >= 0 ? 'o mesmo dia da semana anterior' : 'o dia anterior') : S.per === 'SEMANA' ? 'a semana anterior' : 'o mês anterior';
   const porUnid = () => S.wd >= 0 && S.per === 'DIA' ? `só ${WDP[S.wd]}` : `por ${unid()}`;
   const diaCurto = iso => `${WD[wdDe(iso)]}, ${+iso.slice(8, 10)}/${MES[+iso.slice(5, 7) - 1]}`;
-  const rotulo = p => p.tipo === 'DIA' ? diaCurto(p.inicio) : `${MESES_NOME[+p.inicio.slice(5, 7) - 1]}/${p.inicio.slice(2, 4)}`;
-  const rotuloCurto = p => p.tipo === 'DIA' ? `${+p.inicio.slice(8, 10)}/${MES[+p.inicio.slice(5, 7) - 1]}` : `${MES[+p.inicio.slice(5, 7) - 1]}/${p.inicio.slice(2, 4)}`;
-  const vsRotulo = p => p.tipo === 'DIA' ? diaCurto(p.inicio) : MESL[+p.inicio.slice(5, 7) - 1];
+  const rotulo = p => p.tipo === 'DIA' ? diaCurto(p.inicio) : p.tipo === 'SEMANA' ? `${ddmm(p.inicio)} a ${ddmm(p.fim)}` : `${MESES_NOME[+p.inicio.slice(5, 7) - 1]}/${p.inicio.slice(2, 4)}`;
+  const rotuloCurto = p => p.tipo === 'DIA' ? `${+p.inicio.slice(8, 10)}/${MES[+p.inicio.slice(5, 7) - 1]}` : p.tipo === 'SEMANA' ? `${ddmm(p.inicio)} a ${ddmm(p.fim)}` : `${MES[+p.inicio.slice(5, 7) - 1]}/${p.inicio.slice(2, 4)}`;
+  const vsRotulo = p => p.tipo === 'DIA' ? diaCurto(p.inicio) : p.tipo === 'SEMANA' ? 'semana anterior' : MESL[+p.inicio.slice(5, 7) - 1];
   function subRotulo(p, ultimo) {
     if (p.tipo === 'DIA') return ultimo ? 'último dia com dados' : WDL[wdDe(p.inicio)];
+    if (p.tipo === 'SEMANA') return p.completo ? 'semana completa' : `parcial · ${p.dias} de 7 dias`;
     return p.completo ? 'mês completo' : `parcial · ${p.dias} de ${p.diasPeriodo} dias`;
   }
 
   // ---------------- variações ----------------
   // Dependência: subir é ruim (vermelho), cair é bom (verde)
-  const varDC = (a, b) => a == null || b == null ? '<span class="neu">—</span>' : `<span class="${a <= b ? 'up' : 'dn'}">${a === b ? '' : a < b ? '▼ ' : '▲ '}${pp(a - b)}</span>`;
+  const varDC = (a, b) => {
+    if (a == null || b == null) return '<span class="neu">—</span>';
+    const x = Math.round((a - b) * 1000);          // em décimos de p.p.: o que aparece na tela
+    return x === 0 ? '<span class="neu">0,0 p.p.</span>' : `<span class="${x < 0 ? 'up' : 'dn'}">${x < 0 ? '▼ ' : '▲ '}${pp(a - b)}</span>`;
+  };
   const varDCc = (a, b) => varDC(a, b).replace(' p.p.', '').replace('▼ ', '▼').replace('▲ ', '▲');
   // quantidades: 'neu' = sem cor (atividades), 'mau' = subir é ruim (com chamada), 'bom' = subir é bom (sem chamada)
   function varQ(a, b, ok, tipo) {
@@ -229,7 +260,7 @@
 
   // ---------------- Carga ----------------
   async function iniciar() {
-    try { const s = await carregar(); if (s) { D = s.dados; info = { origem: 'cópia', quando: s.recebidoEm }; render(true); } }
+    try { const s = await carregar(); if (s) { setD(s.dados); info = { origem: 'cópia', quando: s.recebidoEm }; render(true); } }
     catch (e) { prob = { tipo: 'bad', titulo: 'Erro ao ler a cópia do aparelho', itens: [e.message] }; }
     await buscar(false);
   }
@@ -253,7 +284,7 @@
     try { await salvar({ id: 'atual', recebidoEm: agora, dados: res.dados }); }
     catch (e) { prob = { tipo: 'bad', titulo: 'Dados NÃO salvos no aparelho', itens: [`Os dados foram lidos, mas a gravação falhou (${e.message}). Sem internet, o painel não abrirá estes dados.`] }; S.faixa = true; }
     const novo = !D || JSON.stringify(D) !== JSON.stringify(res.dados);
-    D = res.dados; info = { origem: 'publicado', quando: agora };
+    setD(res.dados); info = { origem: 'publicado', quando: agora };
     if (novo) { S.sel = null; S.fim = null; }
     render(novo);
     if (manual) toast(novo ? 'Dados atualizados.' : 'Já estava com os dados mais recentes.');
@@ -287,6 +318,7 @@
       const p = P[ini + j], x = g.cx(j), sel = ini + j === S.sel, ast = p.completo ? '' : '*';
       let a, b, dom = false;
       if (p.tipo === 'DIA') { const wd = wdDe(p.inicio); a = S.wd >= 0 ? ddmm(p.inicio) : String(+p.inicio.slice(8, 10)); b = S.wd >= 0 ? WD[wd].toUpperCase() : WD[wd].toUpperCase(); dom = wd === 0; }
+      else if (p.tipo === 'SEMANA') { a = ddmm(p.inicio) + ast; b = 'a ' + ddmm(p.fim); }
       else { a = MES[+p.inicio.slice(5, 7) - 1] + ast; b = p.inicio.slice(0, 4); }
       s += `<text x="${x}" y="${H - 16}" text-anchor="middle" font-size="${a.length > 4 ? 10.5 : 12}" font-weight="${sel ? 800 : 650}" fill="${sel ? '#642A90' : '#1f1530'}">${a}</text>`;
       s += `<text x="${x}" y="${H - 4}" text-anchor="middle" font-size="9" fill="${dom ? '#c41a60' : '#9a90a8'}" font-weight="600" letter-spacing=".3">${b}</text>`;
@@ -373,7 +405,9 @@
 
   // ---------------- blocos ----------------
   function faixa() {
-    const ultDia = D.per.filter(p => p.tipo === 'DIA'), ini = ultDia[0];
+    const dias = lista('DIA'), meses = lista('MES');
+    const iniBase = [dias[0], meses[0]].filter(Boolean).map(p => p.inicio).sort()[0];
+    const totAtiv = (meses.length ? meses : dias).reduce((s, p) => s + p.a, 0);
     const t = prob ? prob.tipo : 'ok';
     const ic = t === 'ok' ? '<svg class="ic" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#99CC33"/><path d="M4.6 8.3l2.2 2.2 4.6-4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
       : `<svg class="ic" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="${t === 'bad' ? '#EC357D' : '#FF9901'}"/><path d="M8 4v5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="11.8" r="1.1" fill="#fff"/></svg>`;
@@ -383,9 +417,9 @@
       ${S.faixa ? `<div class="det">
         ${prob ? `<ul>${prob.itens.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
         <div class="lin"><span>Dados até</span><b>${fmtData(D.dataRef)}</b></div>
-        <div class="lin"><span>${info.origem === 'publicado' ? 'Lido do data.txt em' : 'Cópia do aparelho de'}</span><b>${fmtDT(info.quando)}</b></div>
-        <div class="lin"><span>Dias no arquivo</span><b>${ini ? `${fmtData(ini.inicio)} a ${fmtData(D.dataRef)}` : '—'}</b></div>
-        <div class="lin"><span>Linhas lidas</span><b>${fmtInt(D.linhas)}</b></div>
+        <div class="lin"><span>Linhas</span><b>${fmtInt(D.linhas)}</b></div>
+        <div class="lin"><span>Total de atividades</span><b>${fmtInt(totAtiv)}</b></div>
+        <div class="lin"><span>Intervalo da base${dias.length ? `<small class="sm">visão por dia: ${fmtData(dias[0].inicio)} a ${fmtData(dias[dias.length - 1].inicio)}</small>` : ''}</span><b>${iniBase ? `${fmtData(iniBase)} a ${fmtData(D.dataRef)}` : '—'}</b></div>
         <button class="btn sec" data-act="buscar">Buscar dados novos</button></div>` : ''}
     </div>`;
   }
@@ -398,14 +432,18 @@
     const fill = dc == null ? 0 : Math.min(100, dc / hiT * 100), mk = med == null ? null : med / hiT * 100;
     const completos = cur.completo && prev && prev.completo;
     const temParcial = P.slice(ini, ini + k).some(p => !p.completo);
-    const legParc = '<span><i class="hch"></i>mês em aberto (parcial)</span>';
-    const wdMenu = S.per !== 'DIA' ? '' : `<div class="wdbox"><button class="chip${S.wd >= 0 ? ' on' : ''}" data-act="menu" aria-haspopup="menu" aria-expanded="${S.menu}">${S.wd < 0 ? 'Todos os dias' : 'Só ' + WDP[S.wd]} ${IC.dd}</button>
-      ${S.menu ? `<div class="menu" role="menu"><button data-wd="-1" class="${S.wd < 0 ? 'on' : ''}">Todos os dias ${S.wd < 0 ? IC.ck : ''}</button><hr>${[1, 2, 3, 4, 5, 6, 0].map(w => `<button data-wd="${w}" class="${S.wd === w ? 'on' : ''}">Só ${WDP[w]} ${S.wd === w ? IC.ck : ''}</button>`).join('')}</div>` : ''}</div>`;
+    const legParc = `<span><i class="hch"></i>${S.per === 'SEMANA' ? 'semana em aberto' : 'mês em aberto'} (parcial)</span>`;
+    // comparar o mesmo dia da semana (segunda com segunda…): só no modo Dia
+    const diasDisp = S.per === 'DIA' ? new Set(lista('DIA').map(p => wdDe(p.inicio))) : null;
+    const wdf = S.per !== 'DIA' ? '' : `<div class="wdf" role="group" aria-label="Comparar o mesmo dia da semana">${[0, 1, 2, 3, 4, 5, 6].map(w => `<button data-wd="${w}" class="${w === 0 ? 'dom' : ''}${S.wd === w ? ' on' : ''}" aria-pressed="${S.wd === w}" ${diasDisp.has(w) ? '' : 'disabled'}>${WD[w].toUpperCase()}</button>`).join('')}${S.wd >= 0 ? '<button class="wdx" data-wd="-1" aria-label="Voltar aos dias corridos">✕</button>' : ''}</div>`;
+    const calBtn = S.per !== 'DIA' ? '' : `<button class="chip calchip" data-act="cal" aria-label="Escolher o dia no calendário">${IC.cal}Calendário</button>`;
     const tag = S.esc ? `<button class="tagx" data-act="semesc" aria-label="Voltar para todas as regionais">${esc(escNome(S.esc))}<b aria-hidden="true">✕</b></button>` : '';
     const kv = [['Atividades', v.a, vp && vp.a, 'neu'], ['Com chamada', v.c, vp && vp.c, 'mau'], ['Sem chamada', v.a - v.c, vp && vp.a - vp.c, 'bom']];
-    const medTxt = S.per === 'DIA' ? (S.wd >= 0 ? `das demais ${WDP[S.wd]}` : 'dos demais dias') : 'dos demais meses';
+    const medTxt = demais();
+    const dTxt = S.per === 'DIA' ? `<button class="d dbt" data-act="cal" aria-label="Escolher o dia no calendário">${esc(rotulo(cur))}<small>${subRotulo(cur, ult)}</small></button>` : `<span class="d">${esc(rotulo(cur))}<small>${subRotulo(cur, ult)}</small></span>`;
     return `<section class="card" id="cPrin">
-     <div class="ch"><div class="nav"><button class="a" data-act="prev" ${S.sel === 0 ? 'disabled' : ''} aria-label="${unid()} anterior">${IC.l}</button><span class="d">${esc(rotulo(cur))}<small>${subRotulo(cur, ult)}</small></span><button class="a" data-act="next" ${ult ? 'disabled' : ''} aria-label="próximo ${unid()}">${IC.r}</button></div>${wdMenu}</div>
+     <div class="ch"><div class="nav"><button class="a" data-act="prev" ${S.sel === 0 ? 'disabled' : ''} aria-label="${unid()} anterior">${IC.l}</button>${dTxt}<button class="a" data-act="next" ${ult ? 'disabled' : ''} aria-label="próximo ${unid()}">${IC.r}</button></div>${calBtn}</div>
+     ${wdf}
      <div class="lbl">Dependência de Campo${tag}</div>
      <div class="hero"><div class="big num">${pct(dc)}</div><div style="padding-bottom:5px"><span class="pill ${st}">${STXT[st]}</span></div></div>
      <div class="vs">${prev ? `${varDC(dc, dcp)} vs ${esc(vsRotulo(prev))} · ` : ''}${dist == null ? '' : `<b class="${dist <= 0 ? 'up' : 'dn'}">${pp(dist)} ${dist <= 0 ? 'abaixo' : 'acima'} da mediana</b>`}</div>
@@ -415,7 +453,7 @@
        <div class="leg"><span><i style="background:${COM}"></i>com chamada</span><span><i style="background:${SEM}"></i>sem chamada</span><span><svg width="22" height="10" style="vertical-align:-1px;margin-right:4px"><path d="M1,7 C6,7 7,3 11,3 S16,7 21,6" fill="none" stroke="${LINHA}" stroke-width="2.4" stroke-linecap="round"/><circle cx="11" cy="5" r="3.2" fill="#fff" stroke="${LINHA}" stroke-width="2"/></svg>Dependência (eixo à direita)</span>${temParcial ? legParc : ''}</div></div>
      <div class="divi"><div class="lbl"><span>Dependência ${porUnid()}</span></div>${chartDC(ini, k, meds)}
        <div class="leg"><span><i style="background:#99CC33"></i>Normal</span><span><i style="background:#FF9901"></i>Em atenção</span><span><i style="background:#EC357D"></i>Crítico</span><span>- - mediana ${medTxt}</span>${temParcial ? legParc : ''}</div>
-       <div class="hint">Normal = na mediana ou abaixo · Em atenção = até ${Math.round(ATENCAO * 100)}% acima · Crítico = mais de ${Math.round(ATENCAO * 100)}% acima. Toque numa coluna ou numa linha da tabela, ou use ‹ ›, para trocar ${S.per === 'MES' ? 'o mês' : 'o dia'}. A página inteira acompanha.</div></div>
+       <div class="hint">Normal = na mediana ou abaixo · Em atenção = até ${Math.round(ATENCAO * 100)}% acima · Crítico = mais de ${Math.round(ATENCAO * 100)}% acima. Toque numa coluna ou numa linha da tabela, ou use ‹ ›, para trocar ${S.per === 'MES' ? 'o mês' : S.per === 'SEMANA' ? 'a semana' : 'o dia'}${S.per === 'DIA' ? ' (ou toque na data para abrir o calendário)' : ''}. A página inteira acompanha.</div></div>
      <div class="divi"><div class="stats">${kv.map(([kk, a, b, tp]) => `<div class="st"><div class="k">${kk}</div><div class="v num">${fmtInt(a)}</div><div class="x">${prev ? varQ(a, b, completos, tp) : '<span class="neu">—</span>'}</div></div>`).join('')}</div></div>
     </section>`;
   }
@@ -423,7 +461,7 @@
   // ---------------- Regionais e clusters ----------------
   // ordena por atividades ou por Dependência; S.dir = -1 (maior primeiro) ou 1 (menor primeiro)
   function ordenar(lista) {
-    const chave = x => S.ord === 'DC' ? (dcDe(x.v) ?? -1) : x.v.a;
+    const chave = x => S.ord === 'DC' ? (dcDe(x.v) ?? -1) : S.ord === 'COM' ? x.v.c : x.v.a;
     return lista.sort((a, b) => (a.fixo - b.fixo) || S.dir * (chave(a) - chave(b)) || b.v.a - a.v.a || a.nome.localeCompare(b.nome, 'pt-BR'));
   }
   function linhaRC(e, nome, cur, prev, medC, maxRef, cl) {
@@ -433,6 +471,7 @@
     // barrinha horizontal: responde ao "Ordenar" (Atividades = com/sem chamada; Dependência = cor da situação)
     const hb = S.ord === 'DC'
       ? `<i style="width:${dc == null || !maxRef ? 0 : dc / maxRef * 100}%;background:${COR[st]}"></i>`
+      : S.ord === 'COM' ? `<i style="width:${maxRef ? v.c / maxRef * 100 : 0}%;background:${COM}"></i>`
       : `<i style="width:${maxRef ? v.c / maxRef * 100 : 0}%;background:${COM}"></i><i style="width:${maxRef ? (v.a - v.c) / maxRef * 100 : 0}%;background:${SEM}"></i>`;
     const aberta = !cl && S.abertas.has(e.reg);
     const tg = cl ? '<span class="tgv"></span>' : `<button class="tg" data-exp="${esc(e.reg)}" aria-expanded="${aberta}" aria-label="${aberta ? 'Fechar' : 'Abrir'} os clusters de ${esc(nome)}">${IC.tg}</button>`;
@@ -445,7 +484,7 @@
     const cur = P[S.sel], prev = P[S.sel - 1];
     const ordBtn = (id, txt) => `<button data-ord="${id}" class="${S.ord === id ? 'on' : ''}" aria-pressed="${S.ord === id}">${txt}${S.ord === id ? (S.dir < 0 ? IC.down : IC.upA) : ''}</button>`;
     const regs = ordenar(Object.keys(cur.regs).map(nome => ({ nome, v: cur.regs[nome], fixo: nome === SEM_REGIONAL ? 1 : 0 })));
-    const maxDe = l => S.ord === 'DC' ? Math.max(0, ...l.map(x => dcDe(x.v) ?? 0)) : Math.max(0, ...l.map(x => x.v.a));
+    const maxDe = l => S.ord === 'DC' ? Math.max(0, ...l.map(x => dcDe(x.v) ?? 0)) : S.ord === 'COM' ? Math.max(0, ...l.map(x => x.v.c)) : Math.max(0, ...l.map(x => x.v.a));
     const mxR = maxDe(regs);
     const corpo = regs.map(r => {
       const e = { reg: r.nome };
@@ -454,38 +493,78 @@
         const cls = ordenar(Object.keys(r.v.cls).map(nome => ({ nome, v: r.v.cls[nome], fixo: 0 })));
         const n = S.qtd[r.nome] || CLUSTERS_PAGINA, mostra = cls.slice(0, n), resto = cls.length - mostra.length, mxC = maxDe(cls);
         h += mostra.map(c => { const ec = { reg: r.nome, cl: c.nome }; return linhaRC(ec, c.nome, cur, prev, medianas(P, ec)[S.sel], mxC, true); }).join('');
-        if (resto > 0) h += `<div class="rw cl" style="border-top:0;padding:0"><span></span><button class="mais" data-mais="${esc(r.nome)}">Exibir + ${Math.min(resto, CLUSTERS_PAGINA)} clusters</button></div>`;
+        if (resto > 0) h += `<div class="rw cl" style="border-top:0;padding:0 14px"><span></span><button class="mais" data-mais="${esc(r.nome)}">Exibir + ${Math.min(resto, CLUSTERS_PAGINA)} clusters</button></div>`;
       }
       return h;
     }).join('');
-    const vsTxt = !prev ? '' : S.per === 'DIA' ? (S.wd >= 0 ? `o mesmo dia da semana anterior` : 'o dia anterior') : 'o mês anterior';
+    const vsTxt = !prev ? '' : antTxt();
     return `<section class="card" id="cRegs"><div class="ch"><h2>Regionais · ${esc(rotuloCurto(cur))}</h2></div>
-      <div class="ordbar"><span class="lbl">Ordenar</span><div class="seg">${ordBtn('ATIV', 'Atividades')}${ordBtn('DC', 'Dependência')}</div></div>
-      <div class="rcab"><span></span><span>${S.ord === 'DC' ? 'Barra: dependência' : 'Barra: atividades'}</span><span>Dep.</span></div>
+      <div class="ordbar"><span class="lbl">Ordenar</span><div class="seg">${ordBtn('ATIV', 'Atividades')}${ordBtn('COM', 'Com chamada')}${ordBtn('DC', 'Dependência')}</div></div>
+      <div class="rcab"><span></span><span>${S.ord === 'DC' ? 'Barra: dependência' : S.ord === 'COM' ? 'Barra: com chamada' : 'Barra: atividades'}</span><span>Dep.</span></div>
       ${corpo}
-      <div class="hint">Toque no nome para ver a regional ou o cluster no painel inteiro · seta abre os clusters · toque de novo na ordenação para inverter. Cor = situação contra a mediana ${S.per === 'DIA' ? (S.wd >= 0 ? `das demais ${WDP[S.wd]}` : 'dos demais dias') : 'dos demais meses'} da própria regional ou cluster${vsTxt ? `; embaixo, a variação contra ${vsTxt} (p.p.)` : ''}.</div></section>`;
+      <div class="hint">Toque no nome para ver a regional ou o cluster no painel inteiro · seta abre os clusters · toque de novo na ordenação para inverter. Cor = situação contra a mediana ${demais()} da própria regional ou cluster${vsTxt ? `; embaixo, a variação contra ${vsTxt} (p.p.)` : ''}.</div></section>`;
   }
 
   function cardTabela(ini, k, meds) {
     const idx = [];
     if (S.todos) for (let i = P.length - 1; i >= 0; i--) idx.push(i);
     else for (let i = ini + k - 1; i >= ini; i--) idx.push(i);
-    const nome = S.per === 'DIA' ? 'Dias' : 'Meses';
+    const nome = S.per === 'DIA' ? 'Dias' : S.per === 'SEMANA' ? 'Semanas' : 'Meses';
     const lin = idx.map(i => {
       const p = P[i], q = P[i - 1], v = valor(p), dc = dcDe(v), ast = p.completo ? '' : '*';
-      const a = p.tipo === 'DIA' ? `${+p.inicio.slice(8, 10)}/${MES[+p.inicio.slice(5, 7) - 1]} <small>${WD[wdDe(p.inicio)]}</small>` : rotuloCurto(p) + ast;
+      const a = p.tipo === 'DIA' ? `${+p.inicio.slice(8, 10)}/${MES[+p.inicio.slice(5, 7) - 1]} <small>${WD[wdDe(p.inicio)]}</small>` : p.tipo === 'SEMANA' ? `${ddmm(p.inicio)}${ast}<small class="ate2">a ${ddmm(p.fim)}</small>` : rotuloCurto(p) + ast;
       const dz = p.tipo === 'DIA' ? '' : `<td class="num dz${p.completo ? '' : ' parc'}">${p.dias}/${p.diasPeriodo}</td>`;
       return `<tr data-i="${i}" class="${i === S.sel ? 'sel' : ''}"><td>${a}</td>${dz}<td class="num">${fmtInt(v.a)}</td><td class="num vr">${q ? varQ(v.a, valor(q).a, p.completo && q.completo, 'neu').replace(' ', '') : '—'}</td><td><span class="pill ${sta(dc, meds[i])} num">${pct(dc)}</span></td><td class="num vr">${q ? varDCc(dc, dcDe(valor(q))) : '—'}</td></tr>`;
     }).join('');
     return `<section class="card"><div class="ch"><h2>${nome}${S.wd >= 0 && S.per === 'DIA' ? ' · só ' + WDP[S.wd] : ''}</h2><button class="chip" data-act="todos">${S.todos ? 'Ver menos' : `Ver todos (${P.length})`} ${S.todos ? '' : IC.r}</button></div>
-      <table><thead><tr><th>${S.per === 'DIA' ? 'Dia' : 'Mês'}</th>${S.per === 'DIA' ? '' : '<th>Dias</th>'}<th>Ativ.</th><th>Var.</th><th>Dep.</th><th>Var. Dep.</th></tr></thead><tbody>${lin}</tbody></table>
-      <div class="hint">Var. = variação das atividades (%) · Var. Dep. = em pontos percentuais; sempre contra ${S.per === 'DIA' ? (S.wd >= 0 ? 'o mesmo dia da semana anterior' : 'o dia anterior') : 'o mês anterior'}.${S.per === 'MES' ? ' Dias = dias com dados do mês. * mês parcial (sem variação de atividades).' : ''}</div></section>`;
+      <table><thead><tr><th>${S.per === 'DIA' ? 'Dia' : S.per === 'SEMANA' ? 'Semana' : 'Mês'}</th>${S.per === 'DIA' ? '' : '<th>Dias</th>'}<th>Ativ.</th><th>Var.</th><th>Dep.</th><th>Var. Dep.</th></tr></thead><tbody>${lin}</tbody></table>
+      <div class="hint">Var. = variação das atividades (%) · Var. Dep. = em pontos percentuais; sempre contra ${antTxt()}.${S.per === 'DIA' ? '' : ` Dias = dias com dados ${S.per === 'SEMANA' ? 'da semana (seg a dom)' : 'do mês'}. * ${S.per === 'SEMANA' ? 'semana parcial' : 'mês parcial'} (sem variação de atividades).`}</div></section>`;
+  }
+
+  // ---------------- calendário (modo Dia): só os dias que existem no arquivo ----------------
+  function abrirCal() {
+    if (document.getElementById('calBg') || S.per !== 'DIA') return;
+    const dias = lista('DIA'); if (!dias.length) return;
+    const disp = new Set(dias.map(p => p.inicio)), atual = P[S.sel] ? P[S.sel].inicio : dias[dias.length - 1].inicio;
+    const minM = dias[0].inicio.slice(0, 7), maxM = dias[dias.length - 1].inicio.slice(0, 7);
+    let mesV = atual.slice(0, 7);
+    const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'calBg';
+    const desenha = () => {
+      const [y, m] = mesV.split('-').map(Number), n = diasNoMes(y, m), w0 = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+      let cel = '';
+      for (let i = 0; i < w0; i++) cel += '<span></span>';
+      for (let d = 1; d <= n; d++) {
+        const iso = `${mesV}-${String(d).padStart(2, '0')}`, dom = (w0 + d - 1) % 7 === 0;
+        cel += disp.has(iso) ? `<button class="cd${iso === atual ? ' on' : ''}${dom ? ' dom' : ''}" data-dia="${iso}" aria-label="${esc(diaCurto(iso))}">${d}</button>` : `<span class="cd off" aria-hidden="true">${d}</span>`;
+      }
+      bg.innerHTML = `<div class="sheet cal" role="dialog" aria-modal="true" aria-label="Escolher o dia">
+        <div class="caltop"><h3>Escolher o dia</h3><button class="calx" data-calx="1">✕ Fechar</button></div>
+        <div class="calnav"><button class="a" data-calm="-1" ${mesV <= minM ? 'disabled' : ''} aria-label="Mês anterior">${IC.l}</button><b>${MESES_NOME[m - 1]} ${y}</b><button class="a" data-calm="1" ${mesV >= maxM ? 'disabled' : ''} aria-label="Próximo mês">${IC.r}</button></div>
+        <div class="calg">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((x, i) => `<i class="${i === 0 ? 'dom' : ''}">${x}</i>`).join('')}${cel}</div>
+        <div class="hint">Só os dias com dados: ${fmtData(dias[0].inicio)} a ${fmtData(dias[dias.length - 1].inicio)}.${S.wd >= 0 ? ` Escolher um dia que não é ${WDL[S.wd]} desliga o filtro de dia da semana.` : ''}</div></div>`;
+    };
+    const fechar = () => { bg.remove(); document.removeEventListener('keydown', tecla); };
+    const tecla = e => { if (e.key === 'Escape') fechar(); };
+    bg.addEventListener('click', e => {
+      e.stopPropagation();
+      if (e.target === bg || e.target.closest('[data-calx]')) { fechar(); return; }
+      const mv = e.target.closest('[data-calm]');
+      if (mv && !mv.disabled) { const [y, m] = mesV.split('-').map(Number), t = new Date(Date.UTC(y, m - 1 + +mv.dataset.calm, 1)); mesV = t.toISOString().slice(0, 7); desenha(); return; }
+      const b = e.target.closest('[data-dia]');
+      if (b) {
+        const iso = b.dataset.dia;
+        if (S.wd >= 0 && wdDe(iso) !== S.wd) S.wd = -1;
+        S.alvo = iso; fechar(); manter(() => {});
+      }
+    });
+    document.addEventListener('keydown', tecla);
+    desenha(); document.body.appendChild(bg);
   }
 
   // ---------------- desenho ----------------
   function render(anima) {
     const m = $('#main');
-    const porTipo = t => D ? D.per.filter(p => p.tipo === t).length : 0;
+    const porTipo = t => lista(t).length;
     document.querySelectorAll('#segPer [data-per]').forEach(b => { b.classList.toggle('on', b.dataset.per === S.per); b.disabled = !porTipo(b.dataset.per); });
     $('.sub').style.top = $('header').offsetHeight + 'px';
     if (!D) {
@@ -495,6 +574,7 @@
     if (!porTipo(S.per)) S.per = porTipo('DIA') ? 'DIA' : 'MES';
     P = periodos();
     if (!P.length) { S.wd = -1; P = periodos(); }
+    if (S.alvo) { const i = P.findIndex(p => p.inicio === S.alvo); if (i >= 0) { S.sel = i; S.fim = null; } S.alvo = null; }
     if (S.sel == null || S.sel >= P.length) S.sel = P.length - 1;
     if (S.fim == null || S.fim >= P.length) S.fim = P.length - 1;
     const k = Math.min(JANELA, P.length);
@@ -509,7 +589,7 @@
     $('#bLimpar').disabled = naMaisRecente() && !S.esc;
   }
   function naMaisRecente() {
-    const todos = D.per.filter(p => p.tipo === S.per), ult = todos[todos.length - 1], cur = P[S.sel];
+    const todos = lista(S.per), ult = todos[todos.length - 1], cur = P[S.sel];
     return S.wd < 0 && !!cur && !!ult && cur.inicio === ult.inicio;
   }
   const reinicia = () => { S.sel = null; S.fim = null; S.todos = false; };
@@ -518,13 +598,13 @@
   // ---------------- ações ----------------
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-per],[data-wd],[data-act],[data-i],[data-reg],[data-exp],[data-ord],[data-mais],#bLimpar');
-    if (!b) { if (S.menu) manter(() => { S.menu = false; }); return; }
+    if (!b) return;
     const d = b.dataset;
-    if (b.id === 'bLimpar') { if (!b.disabled) { S.wd = -1; S.esc = null; S.menu = false; reinicia(); render(true); scrollTo({ top: 0, behavior: 'smooth' }); toast('Voltou para a data mais recente e todas as regionais.'); } return; }
+    if (b.id === 'bLimpar') { if (!b.disabled) { S.wd = -1; S.esc = null; reinicia(); render(true); scrollTo({ top: 0, behavior: 'smooth' }); toast('Voltou para a data mais recente e todas as regionais.'); } return; }
     if (!D && d.act !== 'buscar') return;
-    if (d.per) { if (S.per !== d.per) { S.per = d.per; S.wd = -1; S.menu = false; reinicia(); render(true); } return; }
-    if (d.wd != null) { const w = +d.wd; S.menu = false; if (w !== S.wd) { S.wd = w; reinicia(); render(true); } else manter(() => {}); return; }
-    if (d.i != null) { manter(() => { S.sel = +d.i; S.menu = false; }); return; }
+    if (d.per) { if (S.per !== d.per) { S.per = d.per; S.wd = -1; reinicia(); render(true); } return; }
+    if (d.wd != null) { const w = +d.wd; S.wd = w === S.wd ? -1 : w; reinicia(); render(true); return; }
+    if (d.i != null) { manter(() => { S.sel = +d.i; }); return; }
     if (d.exp != null) { manter(() => { if (S.abertas.has(d.exp)) S.abertas.delete(d.exp); else S.abertas.add(d.exp); }); return; }
     if (d.ord) { manter(() => { if (S.ord === d.ord) S.dir = -S.dir; else { S.ord = d.ord; S.dir = -1; } }); return; }
     if (d.mais != null) { manter(() => { S.qtd[d.mais] = (S.qtd[d.mais] || CLUSTERS_PAGINA) + CLUSTERS_PAGINA; }); return; }
@@ -537,7 +617,7 @@
       if (S.esc) toast(`Painel mostrando: ${escNome(S.esc)}`);
       return;
     }
-    if (d.act === 'menu') { manter(() => { S.menu = !S.menu; }); return; }
+    if (d.act === 'cal') { abrirCal(); return; }
     if (d.act === 'prev' && S.sel > 0) { manter(() => { S.sel--; }); return; }
     if (d.act === 'next' && S.sel < P.length - 1) { manter(() => { S.sel++; }); return; }
     if (d.act === 'semesc') { manter(() => { S.esc = null; }); return; }
@@ -547,7 +627,6 @@
   });
   document.addEventListener('keydown', e => {
     if (!D) return;
-    if (e.key === 'Escape' && S.menu) { manter(() => { S.menu = false; }); return; }
     if (e.key === 'ArrowLeft' && S.sel > 0) manter(() => { S.sel--; });
     if (e.key === 'ArrowRight' && S.sel < P.length - 1) manter(() => { S.sel++; });
   });
