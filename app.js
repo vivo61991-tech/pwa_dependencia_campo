@@ -1,13 +1,11 @@
-/* Painel - Dependência de Campo — app */
+/* Painel - Dependência de Campo — app (modelo da Repaginação do Nível de Serviço) */
 (function () {
   'use strict';
-  const APP_VERSION = '1.0.0';
+  const APP_VERSION = '2.0.0';
   const $ = s => document.querySelector(s);
-  const main = $('#main');
-  $('#ver').textContent = 'v' + APP_VERSION;
 
   // ---------------- Regras ----------------
-  const LIMITE = { DIA: 7, MES: 7 };          // colunas nos gráficos: 7 dias / 6 meses anteriores + atual
+  const JANELA = 7;                            // colunas nos gráficos: 7 dias / 6 meses anteriores + atual
   const ATENCAO = 0.10;                        // até 10% acima da mediana = Em atenção; acima disso = Crítico
   const CLUSTERS_PAGINA = 20;                  // clusters exibidos por vez ao abrir uma regional
   const SEM_REGIONAL = 'Não identificado';
@@ -16,34 +14,33 @@
   // ---------------- Formatação ----------------
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmtInt = v => Math.round(v).toLocaleString('pt-BR');
-  const fmtPct = v => v == null ? '—' : (v * 100).toFixed(1).replace('.', ',') + '%';
-  const p1 = v => (v * 100).toFixed(1).replace('.', ',');
-  const r1 = v => Math.round(Math.round(v * 100) / 10) / 10;           // 1 casa sem erro de ponto flutuante
-  const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+  const pct = (x, c = 1) => x == null ? '—' : (x * 100).toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }) + '%';
+  const n1 = x => (x * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const pp = x => Math.abs(x * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' p.p.';
   const MESES_NOME = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-  const SEMANA_ABR = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
-  const DIAS_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
-  const WD_PLURAL = ['domingos', 'segundas-feiras', 'terças-feiras', 'quartas-feiras', 'quintas-feiras', 'sextas-feiras', 'sábados'];
-  const WD_ULTIMO = ['Último domingo', 'Última segunda', 'Última terça', 'Última quarta', 'Última quinta', 'Última sexta', 'Último sábado'];
-  const WD_ANTERIOR = ['o domingo anterior', 'a segunda anterior', 'a terça anterior', 'a quarta anterior', 'a quinta anterior', 'a sexta anterior', 'o sábado anterior'];
+  const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const MESL = MESES_NOME.map(m => m.toLowerCase());
+  const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  const WDL = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+  const WDP = ['domingos', 'segundas', 'terças', 'quartas', 'quintas', 'sextas', 'sábados'];
   const ymd = s => s.split('-').map(Number);
-  const wdDe = r => { const [y, m, d] = ymd(r.inicio); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
   const diasNoMes = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
-  function rotulo(r, curto) {
-    const [y, m, d] = ymd(r.inicio);
-    if (r.tipo === 'DIA') return curto ? String(d) : `${String(d).padStart(2, '0')}/${MESES[m - 1]}`;
-    return curto ? MESES[m - 1] : `${MESES[m - 1]}/${String(y).slice(2)}${r.completo ? '' : '*'}`;
-  }
-  const ddmm = r => { const [, m, d] = ymd(r.inicio); return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`; };
+  const wdDe = iso => { const [y, m, d] = ymd(iso); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
   const fmtData = iso => { const [y, m, d] = ymd(iso); return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${String(y).slice(2)}`; };
+  const ddmm = iso => { const [, m, d] = ymd(iso); return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`; };
   const fmtDT = ms => new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
   const nomeReg = n => n.replace(/^Regional\s+/i, '');
-  const Cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-
-  function toast(msg, ms = 2600) {
-    const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
-    document.body.appendChild(t); setTimeout(() => t.remove(), ms);
-  }
+  const IC = {
+    l: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
+    r: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+    dd: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+    ck: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+    tg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
+    upA: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  };
+  let tt;
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2400); }
 
   // ---------------- Leitura e conferência do data.txt ----------------
   function lerData(s) {
@@ -165,21 +162,16 @@
   }
   const carregar = () => tx('readonly', st => st.get('atual'));
 
-  // ---------------- Estado ----------------
-  let D = null;              // dados em uso
-  let info = null;           // { origem, quando }
-  let banner = null;         // { tipo, html }
-  let modo = 'DIA';
-  let filtroDia = null;      // 0..6 ou null
-  let sel = null;            // período selecionado (tipo+inicio)
-  let escopo = null;         // null = todas | { reg } | { reg, cl }
-  const abertas = new Set(); // regionais abertas
-  const qtdCl = {};          // clusters exibidos por regional
-  let ordCl = 'ATIV';        // ATIV | DC
 
-  const idDe = r => r.tipo + r.inicio;
+  // ---------------- Estado ----------------
+  let D = null;              // dados em uso (última versão válida)
+  let info = null;           // { origem: 'publicado' | 'cópia', quando }
+  let prob = null;           // { tipo: 'bad' | 'warn', titulo, itens[] } — problema com o data.txt publicado
+  const S = { per: 'DIA', wd: -1, sel: null, fim: null, esc: null, abertas: new Set(), qtd: {}, ord: 'ATIV', dir: -1, todos: false, menu: false, faixa: false };
+  let P = [];
+
   const zero = { a: 0, c: 0 };
-  function valor(p, e = escopo) {
+  function valor(p, e = S.esc) {
     if (!e) return p;
     const R = p.regs[e.reg]; if (!R) return zero;
     return e.cl ? (R.cls[e.cl] || zero) : R;
@@ -195,31 +187,50 @@
     const dcs = serie.map(p => dcDe(valor(p, e)));
     return dcs.map((_, i) => mediana(dcs.filter((v, j) => j !== i)));
   }
-  function status(dc, med) {
-    if (dc == null || med == null) return 'NA';
-    if (dc <= med + 1e-12) return 'VERDE';
-    return dc <= med * (1 + ATENCAO) + 1e-12 ? 'AMARELO' : 'VERMELHO';
+  function sta(dc, med) {
+    if (dc == null || med == null) return 'na';
+    if (dc <= med + 1e-12) return 'ok';
+    return dc <= med * (1 + ATENCAO) + 1e-12 ? 'warn' : 'bad';
   }
-  const ST_NOME = { VERDE: 'Normal', AMARELO: 'Em atenção', VERMELHO: 'Crítico', NA: 'Sem dados' };
-  function serieDe(t) {
-    let s = D.per.filter(p => p.tipo === t);
-    if (t === 'DIA' && filtroDia != null) { const f = s.filter(p => wdDe(p) === filtroDia); if (f.length) s = f; else filtroDia = null; }
+  const STXT = { ok: 'Normal', warn: 'Em atenção', bad: 'Crítico', na: 'Sem dados' };
+  const COR = { ok: '#99CC33', warn: '#FF9901', bad: '#EC357D', na: '#e6e0ee' };
+  const COR_FORTE = { ok: '#3f6b00', warn: '#a34a00', bad: '#a3003f', na: '#5b5068' };
+  const COR_FUNDO = { ok: '#eef7dc', warn: '#fff1dc', bad: '#fde6ef', na: '#f0ebf5' };
+  const COM = '#642A90', SEM = '#cbb3e3';
+  const escNome = e => !e ? '' : e.cl ? `${nomeReg(e.reg)} › ${e.cl}` : nomeReg(e.reg);
+
+  function periodos() {
+    let s = D.per.filter(p => p.tipo === S.per);
+    if (S.per === 'DIA' && S.wd >= 0) s = s.filter(p => wdDe(p.inicio) === S.wd);
     return s;
   }
-  const escNome = e => !e ? 'Todas as regionais' : e.cl ? `${nomeReg(e.reg)} › ${e.cl}` : nomeReg(e.reg);
+  const unid = () => S.per === 'DIA' ? 'dia' : 'mês';
+  const porUnid = () => S.wd >= 0 && S.per === 'DIA' ? `só ${WDP[S.wd]}` : `por ${unid()}`;
+  const diaCurto = iso => `${WD[wdDe(iso)]}, ${+iso.slice(8, 10)}/${MES[+iso.slice(5, 7) - 1]}`;
+  const rotulo = p => p.tipo === 'DIA' ? diaCurto(p.inicio) : `${MESES_NOME[+p.inicio.slice(5, 7) - 1]}/${p.inicio.slice(2, 4)}`;
+  const rotuloCurto = p => p.tipo === 'DIA' ? `${+p.inicio.slice(8, 10)}/${MES[+p.inicio.slice(5, 7) - 1]}` : `${MES[+p.inicio.slice(5, 7) - 1]}/${p.inicio.slice(2, 4)}`;
+  const vsRotulo = p => p.tipo === 'DIA' ? diaCurto(p.inicio) : MESL[+p.inicio.slice(5, 7) - 1];
+  function subRotulo(p, ultimo) {
+    if (p.tipo === 'DIA') return ultimo ? 'último dia com dados' : WDL[wdDe(p.inicio)];
+    return p.completo ? 'mês completo' : `parcial · ${p.dias} de ${p.diasPeriodo} dias`;
+  }
 
-  // variações — Dependência maior é pior: ▲ vermelho / ▼ verde
-  const seta = a => a === 0 ? '' : a > 0 ? '▲ ' : '▼ ';
-  const ppDC = v => { const a = r1(v * 100); return `<span class="dlt ${a === 0 ? 'neu' : a > 0 ? 'down' : 'up'}">${seta(a)}${Math.abs(a).toFixed(1).replace('.', ',')} p.p.</span>`; };
-  const pcNeu = v => { const a = r1(v * 100); return `<span class="dlt neu">${seta(a)}${Math.abs(a).toFixed(1).replace('.', ',')}%</span>`; };
-  const varAtiv = (r, ant) => !ant || !r.completo || !ant.completo ? null : (() => { const a = valor(r).a, b = valor(ant).a; return b > 0 ? a / b - 1 : null; })();
-  const varDC = (r, ant) => { if (!ant) return null; const a = dcDe(valor(r)), b = dcDe(valor(ant)); return a == null || b == null ? null : a - b; };
-  const nomePrev = (t, r) => t === 'DIA' ? rotulo(r) : rotulo(r).replace('*', '');
+  // ---------------- variações ----------------
+  // Dependência: subir é ruim (vermelho), cair é bom (verde)
+  const varDC = (a, b) => a == null || b == null ? '<span class="neu">—</span>' : `<span class="${a <= b ? 'up' : 'dn'}">${a === b ? '' : a < b ? '▼ ' : '▲ '}${pp(a - b)}</span>`;
+  const varDCc = (a, b) => varDC(a, b).replace(' p.p.', '').replace('▼ ', '▼').replace('▲ ', '▲');
+  // quantidades: 'neu' = sem cor (atividades), 'mau' = subir é ruim (com chamada), 'bom' = subir é bom (sem chamada)
+  function varQ(a, b, ok, tipo) {
+    if (!ok || !b) return '<span class="neu">—</span>';
+    const x = (a - b) / b, sobe = x > 0;
+    const cls = tipo === 'neu' ? 'neu' : (sobe === (tipo === 'bom')) ? 'up' : 'dn';
+    return `<span class="${cls}">${x === 0 ? '' : sobe ? '▲' : '▼'} ${pct(Math.abs(x))}</span>`;
+  }
 
   // ---------------- Carga ----------------
   async function iniciar() {
-    try { const s = await carregar(); if (s) { D = s.dados; info = { origem: 'cópia', quando: s.recebidoEm }; render(); } }
-    catch (e) { banner = { tipo: 'bad', html: `Não foi possível ler a cópia salva no aparelho: ${esc(e.message)}` }; }
+    try { const s = await carregar(); if (s) { D = s.dados; info = { origem: 'cópia', quando: s.recebidoEm }; render(true); } }
+    catch (e) { prob = { tipo: 'bad', titulo: 'Erro ao ler a cópia do aparelho', itens: [e.message] }; }
     await buscar(false);
   }
   async function buscar(manual) {
@@ -229,380 +240,328 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       texto = await r.text();
     } catch (e) {
-      banner = D ? { tipo: 'warn', html: `Sem conexão com o <code>data.txt</code> — mostrando a última cópia válida do aparelho (${esc(fmtDT(info.quando))}).` }
-        : { tipo: 'bad', html: `Não foi possível baixar o <code>data.txt</code> (${esc(e.message)}) e ainda não há cópia no aparelho.` };
-      render(); return;
+      prob = { tipo: D ? 'warn' : 'bad', titulo: 'Sem conexão com o data.txt', itens: [D ? `Mostrando a última cópia válida do aparelho (${fmtDT(info.quando)}).` : `Não foi possível baixar o data.txt (${e.message}) e ainda não há cópia no aparelho.`] };
+      render(!D); if (manual) toast('Sem conexão: continua a última cópia.'); return;
     }
     const res = processar(texto);
     if (!res.ok) {
-      banner = { tipo: 'bad', html: `O <code>data.txt</code> publicado tem erros e foi <b>ignorado</b>${D ? ' — mostrando os últimos dados válidos' : ''}:<ul>${res.erros.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` };
-      render(); return;
+      prob = { tipo: 'bad', titulo: 'Arquivo publicado com erros: ignorado', itens: [(D ? 'Mostrando os últimos dados válidos.' : 'Ainda não há dados válidos no aparelho.'), ...res.erros] };
+      S.faixa = true; render(false); return;
     }
     const agora = Date.now();
-    try { await salvar({ id: 'atual', recebidoEm: agora, dados: res.dados }); banner = null; }
-    catch (e) { banner = { tipo: 'bad', html: `Os dados foram lidos, mas <b>não foram salvos</b> no aparelho (${esc(e.message)}). Sem internet, o painel não abrirá estes dados.` }; }
+    prob = res.avisos.length ? { tipo: 'warn', titulo: 'Dados com avisos', itens: res.avisos } : null;
+    try { await salvar({ id: 'atual', recebidoEm: agora, dados: res.dados }); }
+    catch (e) { prob = { tipo: 'bad', titulo: 'Dados NÃO salvos no aparelho', itens: [`Os dados foram lidos, mas a gravação falhou (${e.message}). Sem internet, o painel não abrirá estes dados.`] }; S.faixa = true; }
+    const novo = !D || JSON.stringify(D) !== JSON.stringify(res.dados);
     D = res.dados; info = { origem: 'publicado', quando: agora };
-    if (res.avisos.length && !banner) banner = { tipo: 'warn', html: `Avisos do arquivo:<ul>${res.avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` };
-    render();
-    if (manual) toast('Dados atualizados');
+    if (novo) { S.sel = null; S.fim = null; }
+    render(novo);
+    if (manual) toast(novo ? 'Dados atualizados.' : 'Já estava com os dados mais recentes.');
   }
 
-  // ---------------- Painel ----------------
-  function manterRolagem(fn) { const y = window.scrollY; fn(); render(); window.scrollTo(0, y); }
-  function render() {
-    const ban = banner ? `<div class="banner ${banner.tipo}">${banner.html}</div>` : '';
-    if (!D) { main.innerHTML = `${ban}<div class="card empty"><p>Nenhum dado ainda.</p><button class="btn" id="bTentar">Tentar de novo</button></div>`; $('#bTentar').onclick = () => buscar(true); return; }
-    const por = t => D.per.filter(p => p.tipo === t);
-    if (!por(modo).length) { modo = por('DIA').length ? 'DIA' : 'MES'; sel = null; }
-    const serie = serieDe(modo);
-    const items = serie.slice(-LIMITE[modo]);
-    if (sel && !items.some(r => idDe(r) === sel)) sel = null;
-    const selRow = sel ? items.find(r => idDe(r) === sel) : null;
-    main.innerHTML = `${ban}
-      <div class="card topbar">
-        <div class="seg" role="tablist" aria-label="Período">
-          ${['DIA', 'MES'].map(t => `<button role="tab" data-m="${t}" class="${modo === t ? 'on' : ''}" ${por(t).length ? '' : 'disabled'}>${t === 'DIA' ? 'Dia' : 'Mês'}</button>`).join('')}
-        </div>
-        <div class="meta-line"><span>Dados até <b>${fmtData(D.dataRef)}</b></span><span>${info.origem === 'publicado' ? 'atualizado' : 'cópia de'} ${fmtDT(info.quando)}</span></div>
-        ${escopo ? `<button class="selchip escchip" id="bEsc"><span>Vendo: <b>${esc(escNome(escopo))}</b> · toque para ver todas</span><span aria-hidden="true">✕</span></button>` : ''}
-        ${selRow ? `<button class="selchip" id="bLimpar"><span>Selecionado: <b>${esc(rotulo(selRow))}</b> · toque para limpar</span><span aria-hidden="true">✕</span></button>` : ''}
-      </div>
-      <div id="pag">${painel(modo, items, serie, selRow)}</div>
-      <div class="card small muted">${fmtInt(D.linhas)} linhas no <code>data.txt</code> · dias de ${fmtData(por('DIA')[0] ? por('DIA')[0].inicio : D.dataRef)} a ${fmtData(D.dataRef)}.
-        <div style="margin-top:10px"><button class="btn sec" id="bAtual">Buscar dados novos</button></div></div>`;
-    main.querySelectorAll('.seg[role=tablist] button').forEach(b => b.onclick = () => { if (b.dataset.m !== modo) setModo(b.dataset.m); });
-    if ($('#bEsc')) $('#bEsc').onclick = () => manterRolagem(() => { escopo = null; });
-    if ($('#bLimpar')) $('#bLimpar').onclick = () => manterRolagem(() => { sel = null; });
-    $('#bAtual').onclick = () => buscar(true);
-    main.querySelectorAll('.wdf button[data-wd]').forEach(b => b.onclick = () => manterRolagem(() => { const w = +b.dataset.wd; filtroDia = filtroDia === w ? null : w; sel = null; }));
-    if ($('#bWdx')) $('#bWdx').onclick = () => manterRolagem(() => { filtroDia = null; sel = null; });
-    ligarToques(items);
+  // ---------------- gráficos (mesmo desenho da Repaginação) ----------------
+  const W = 338, PW = 310;
+  const LINHA = '#FF9901', LINHA_TXT = '#c46f00';
+  function curva(p) {
+    if (p.length < 2) return '';
+    const n = p.length, d = [], m = [];
+    for (let i = 0; i < n - 1; i++) d.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+    for (let i = 0; i < n - 1; i++) {
+      if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+      const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b;
+      if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+    }
+    let c = `M${p[0][0]},${p[0][1]}`;
+    for (let i = 0; i < n - 1; i++) {
+      const dx = (p[i + 1][0] - p[i][0]) / 3;
+      c += ` C${p[i][0] + dx},${p[i][1] + m[i] * dx} ${p[i + 1][0] - dx},${p[i + 1][1] - m[i + 1] * dx} ${p[i + 1][0]},${p[i + 1][1]}`;
+    }
+    return c;
+  }
+  function geo(k) { const cw = PW / JANELA, larg = cw * k, x0 = (PW - larg) / 2; return { cw, bw: Math.min(30, cw * .52), cx: j => x0 + j * cw + cw / 2 }; }
+  function eixoX(ini, k, g, H) {
+    let s = '';
+    for (let j = 0; j < k; j++) {
+      const p = P[ini + j], x = g.cx(j), sel = ini + j === S.sel, ast = p.completo ? '' : '*';
+      let a, b, dom = false;
+      if (p.tipo === 'DIA') { const wd = wdDe(p.inicio); a = S.wd >= 0 ? ddmm(p.inicio) : String(+p.inicio.slice(8, 10)); b = S.wd >= 0 ? WD[wd].toUpperCase() : WD[wd].toUpperCase(); dom = wd === 0; }
+      else { a = MES[+p.inicio.slice(5, 7) - 1] + ast; b = p.inicio.slice(0, 4); }
+      s += `<text x="${x}" y="${H - 16}" text-anchor="middle" font-size="${a.length > 4 ? 10.5 : 12}" font-weight="${sel ? 800 : 650}" fill="${sel ? '#642A90' : '#1f1530'}">${a}</text>`;
+      s += `<text x="${x}" y="${H - 4}" text-anchor="middle" font-size="9" fill="${dom ? '#c41a60' : '#9a90a8'}" font-weight="600" letter-spacing=".3">${b}</text>`;
+    }
+    return s;
+  }
+  function colunas(ini, k, g, H) {
+    let s = '';
+    for (let j = 0; j < k; j++) if (ini + j === S.sel) s += `<rect x="${g.cx(j) - g.cw / 2 + 2}" y="1" width="${g.cw - 4}" height="${H - 2}" rx="10" fill="#f6f1fa" stroke="#d5bfe7"/>`;
+    return s;
+  }
+  function toques(ini, k, g, H) {
+    let s = '';
+    for (let j = 0; j < k; j++) s += `<rect class="col" data-i="${ini + j}" x="${g.cx(j) - g.cw / 2}" y="0" width="${g.cw}" height="${H}" fill="transparent"><title>${esc(rotulo(P[ini + j]))}</title></rect>`;
+    return s;
+  }
+  const halo = 'stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round"';
+  const hachDef = id => `<defs><pattern id="${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.6" height="6" fill="#fff" opacity=".6"/></pattern></defs>`;
+  function passo(max, alvo) { const bruto = max / alvo, p = Math.pow(10, Math.floor(Math.log10(bruto))), n = bruto / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
+  // escala da Dependência (0% até um pouco acima do maior valor), comum aos dois gráficos
+  function escalaDC(vals) {
+    const v = vals.filter(x => x != null), mx = v.length ? Math.max(...v) : .1;
+    const st = passo(Math.max(mx, .01) * 1.15, 4);
+    return { hi: Math.max(st, Math.ceil(mx * 1.15 / st) * st), st };
+  }
+  const pct0 = v => (Math.round(v * 1000) / 10).toLocaleString('pt-BR') + '%';
+
+  // Atividades (embaixo: com chamada; em cima: sem chamada) + linha da Dependência (eixo % à direita)
+  function chartAtiv(ini, k, meds) {
+    const H = 252, top = 24, aH = 172, base = top + aH, g = geo(k);
+    const vs = Array.from({ length: k }, (_, j) => valor(P[ini + j])), dcs = vs.map(dcDe);
+    const { hi, st } = escalaDC(dcs);
+    const yD = v => base - Math.max(0, Math.min(hi, v)) / hi * aH;
+    const vMax = Math.max(1, ...vs.map(v => v.a)), vH = aH * .78;
+    let s = colunas(ini, k, g, H);
+    s += `<line x1="0" x2="${PW}" y1="${base}" y2="${base}" stroke="#e6e0ee"/>`;
+    for (let v = 0; v <= hi + 1e-9; v += st) s += `<text x="${W}" y="${yD(v) + 3.5}" text-anchor="end" font-size="9.5" fill="${LINHA_TXT}" opacity=".85" font-weight="500">${pct0(v)}</text>`;
+    for (let j = 0; j < k; j++) {
+      const p = P[ini + j], x = g.cx(j), sel = ini + j === S.sel, v = vs[j];
+      const hC = v.c / vMax * vH, hS = (v.a - v.c) / vMax * vH, yy = base - hC - hS, alt = base - yy;
+      const id = `pv${ini + j}`;
+      s += `<clipPath id="${id}"><rect x="${x - g.bw / 2}" y="${yy}" width="${g.bw}" height="${alt}" rx="${Math.min(5, alt / 2)}"/></clipPath>`;
+      s += `<g class="bar" opacity="${sel ? 1 : .8}" style="animation-delay:${j * 35}ms"><g clip-path="url(#${id})"><rect x="${x - g.bw / 2}" y="${base - hC}" width="${g.bw}" height="${hC + .6}" fill="${COM}"/><rect x="${x - g.bw / 2}" y="${yy}" width="${g.bw}" height="${hS + .6}" fill="${SEM}"/>${p.completo ? '' : `<rect x="${x - g.bw / 2}" y="${yy}" width="${g.bw}" height="${alt}" fill="url(#hachV)"/>`}</g></g>`;
+    }
+    const pts = [];
+    for (let j = 0; j < k; j++) if (dcs[j] != null) pts.push([g.cx(j), yD(dcs[j]), j]);
+    if (pts.length > 1) { const c = curva(pts); s += `<path d="${c}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".9"/><path d="${c}" fill="none" stroke="${LINHA}" stroke-width="2.6" stroke-linecap="round"/>`; }
+    for (let j = 0; j < k; j++) {
+      const sel = ini + j === S.sel, a = vs[j].a;
+      s += `<text x="${g.cx(j)}" y="${base + 13}" text-anchor="middle" font-size="${a >= 100000 ? 9 : 10}" fill="#1f1530" font-weight="${sel ? 800 : 600}">${fmtInt(a)}</text>`;
+    }
+    for (const [x, yy, j] of pts) {
+      const sel = ini + j === S.sel, stt = sta(dcs[j], meds[ini + j]), yl = yy - 20 < top - 18 ? yy + 8 : yy - 20;
+      s += `<circle cx="${x}" cy="${yy}" r="${sel ? 5 : 4}" fill="#fff" stroke="${LINHA}" stroke-width="2.2"/>`;
+      s += `<rect x="${x - 17}" y="${yl}" width="34" height="15" rx="7.5" fill="${COR_FUNDO[stt]}"/>`;
+      s += `<text x="${x}" y="${yl + 11.2}" text-anchor="middle" font-size="11" font-weight="800" fill="${COR_FORTE[stt]}">${n1(dcs[j])}</text>`;
+    }
+    return `<svg class="chart" id="ch1" viewBox="0 0 ${W} ${H}" role="img" aria-label="Atividades e Dependência ${porUnid()}">${hachDef('hachV')}${s}${eixoX(ini, k, g, H)}${toques(ini, k, g, H)}</svg>`;
+  }
+  // Dependência por período: barras na cor da situação, linha tracejada da mediana (uma por coluna)
+  function chartDC(ini, k, meds) {
+    const H = 228, top = 22, aH = 170, base = top + aH, g = geo(k);
+    const dcs = Array.from({ length: k }, (_, j) => dcDe(valor(P[ini + j]))), mj = Array.from({ length: k }, (_, j) => meds[ini + j]);
+    const { hi, st } = escalaDC(dcs.concat(mj));
+    const y = v => base - Math.max(0, Math.min(hi, v)) / hi * aH;
+    let s = colunas(ini, k, g, H);
+    for (let v = st; v <= hi + 1e-9; v += st) s += `<line x1="0" x2="${PW}" y1="${y(v)}" y2="${y(v)}" stroke="#f0ebf5"/><text x="${W}" y="${y(v) + 3.5}" text-anchor="end" font-size="9.5" fill="#9a90a8" font-weight="500">${pct0(v)}</text>`;
+    s += `<line x1="0" x2="${PW}" y1="${base}" y2="${base}" stroke="#e6e0ee"/>`;
+    for (let j = 0; j < k; j++) {
+      const p = P[ini + j], x = g.cx(j), sel = ini + j === S.sel, v = dcs[j];
+      if (v == null) continue;
+      const bx = `x="${x - g.bw / 2}" y="${y(v)}" width="${g.bw}" height="${Math.max(0, base - y(v))}" rx="5"`;
+      s += `<g class="bar" style="animation-delay:${j * 35}ms"><rect ${bx} fill="${COR[sta(v, mj[j])]}" opacity="${sel ? 1 : .9}"/>${p.completo ? '' : `<rect ${bx} fill="url(#hachN)"/>`}</g>`;
+    }
+    // mediana: um trecho por coluna
+    for (let j = 0; j < k; j++) if (mj[j] != null) s += `<line x1="${g.cx(j) - g.cw / 2 + 3}" x2="${g.cx(j) + g.cw / 2 - 3}" y1="${y(mj[j])}" y2="${y(mj[j])}" stroke="#1f1530" stroke-width="1.2" stroke-dasharray="4 3" opacity=".6"/>`;
+    for (let j = 0; j < k; j++) {
+      const v = dcs[j]; if (v == null) continue;
+      const sel = ini + j === S.sel;
+      s += `<text x="${g.cx(j)}" y="${y(v) - 6}" text-anchor="middle" font-size="11.5" font-weight="${sel ? 800 : 650}" fill="#1f1530" ${halo}>${n1(v)}</text>`;
+    }
+    return `<svg class="chart" id="ch2" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dependência ${porUnid()}">${hachDef('hachN')}${s}${eixoX(ini, k, g, H)}${toques(ini, k, g, H)}</svg>`;
   }
 
-  function painel(t, items, serie, selRow) {
-    const cur = selRow || items[items.length - 1];
-    const ic = serie.indexOf(cur), prev = ic > 0 ? serie[ic - 1] : null;
-    const meds = medianas(serie, escopo);
-    const medCur = meds[ic];
-    const v = valor(cur), dc = dcDe(v);
-    const st = status(dc, medCur);
-    const kc = selRow ? 'kpi ksel' : 'kpi';
-    const vsPrev = prev ? ` vs ${esc(nomePrev(t, prev))}` : '';
-    const dDC = varDC(cur, prev), dAt = varAtiv(cur, prev);
-    const fd = t === 'DIA' ? filtroDia : null;
-    const sDC = dDC == null ? 'sem período anterior' : `${ppDC(dDC)}${vsPrev}`;
-    const sAt = !prev ? 'sem período anterior' : dAt == null ? '<span class="parc">parcial</span> · sem variação' : `${pcNeu(dAt)}${vsPrev}`;
-    const tituloPer = t === 'DIA' ? (fd != null && !selRow ? WD_ULTIMO[fd] : selRow ? 'Dia selecionado' : 'Último dia') : selRow ? 'Mês selecionado' : 'Último mês';
-    const valorPer = t === 'DIA' ? fmtData(cur.inicio) : `${MESES_NOME[ymd(cur.inicio)[1] - 1]}/${cur.inicio.slice(2, 4)}`;
-    const sitPer = t === 'DIA' ? DIAS_SEMANA[wdDe(cur)] : cur.completo ? `completo · ${cur.dias} dias` : `<b class="dias">incompleto</b> · ${cur.dias} de ${cur.diasPeriodo} dias`;
-    const k = `
-      <div class="${kc} kdc"><div class="l">Dependência de Campo</div><div class="v">${fmtPct(dc)}</div><div class="s">${sDC}</div></div>
-      <div class="${kc} kat"><div class="l">Atividades</div><div class="v">${fmtInt(v.a)}</div><div class="s">${sAt}</div></div>
-      <div class="${kc} kmed"><div class="l">Distância da mediana</div><div class="v">${dc == null || medCur == null ? '—' : ppDC(dc - medCur)}</div><div class="s"><span class="pill ${st}">${ST_NOME[st]}</span> mediana ${fmtPct(medCur)}</div></div>
-      <div class="${kc} kper"><div class="l">${tituloPer}</div><div class="v">${esc(valorPer)}</div><div class="s">${sitPer}</div></div>`;
-    const diasDisp = t === 'DIA' ? new Set(D.per.filter(p => p.tipo === 'DIA').map(wdDe)) : null;
-    const filtro = t !== 'DIA' ? '<div style="height:12px"></div>' : `
-      <div class="wdf" role="group" aria-label="Comparar o mesmo dia da semana">
-        ${[0, 1, 2, 3, 4, 5, 6].map(w => `<button data-wd="${w}" class="${w === 0 ? 'dom' : ''}${fd === w ? ' on' : ''}" aria-pressed="${fd === w}" ${diasDisp.has(w) ? '' : 'disabled'}>${SEMANA_ABR[w]}</button>`).join('')}
-        ${fd != null ? '<button class="wdx" id="bWdx" aria-label="Voltar aos dias corridos">✕</button>' : ''}
-      </div>`;
-    const porTxt = t === 'DIA' ? (fd != null ? ` · ${WD_PLURAL[fd]}` : ' por dia') : ' por mês';
-    const sub = `<small>${esc(escNome(escopo))}</small>`;
-    const dica = 'Toque numa coluna para selecionar · toque de novo para limpar.';
-    const cap = selRow ? esc(detalhe(selRow)) : fd != null ? `Só ${WD_PLURAL[fd]} · ${items.length} mais recentes. ${dica}` : dica;
-    const medItems = items.map(r => meds[serie.indexOf(r)]);
-    return `
-      <div class="kpis">${k}</div>
-      ${filtro}
-      <div class="card chart"><h2>Atividades e Dependência${porTxt}${sub}</h2>${chartAtiv(items, t)}
-        <div class="legend"><span><i style="background:var(--barCom)"></i>com chamada</span><span><i style="background:var(--barSem)"></i>sem chamada</span><span><i class="ln mk"></i>Dependência de Campo (eixo à direita)</span></div>
-        <div class="cap${selRow ? ' capsel' : ''}">${selRow ? cap : t === 'MES' ? 'Hachurado = mês em aberto (total parcial). ' + dica : cap}</div></div>
-      <div class="card chart"><h2>Dependência de Campo${porTxt}${sub}</h2>${chartDC(items, t, medItems)}
-        <div class="legend"><span><i style="background:var(--verdeS)"></i>Normal</span><span><i style="background:var(--amareloS)"></i>Em atenção</span><span><i style="background:var(--vermelhoS)"></i>Crítico</span>${t === 'MES' ? '<span><i style="background:repeating-linear-gradient(45deg,var(--p300) 0 3px,transparent 3px 6px)"></i>mês aberto</span>' : ''}<span><i class="ln"></i>mediana dos demais ${t === 'DIA' ? (fd != null ? WD_PLURAL[fd] : 'dias') : 'meses'}</span></div>
-        <div class="cap${selRow ? ' capsel' : ''}">${selRow ? cap : `Normal = na mediana ou abaixo · Em atenção = até ${Math.round(ATENCAO * 100)}% acima · Crítico = mais de ${Math.round(ATENCAO * 100)}% acima.`}</div></div>
-      ${cardRegionais(t, cur, serie)}
-      ${tabela(t, items, serie, fd)}`;
+  // ---------------- blocos ----------------
+  function faixa() {
+    const ultDia = D.per.filter(p => p.tipo === 'DIA'), ini = ultDia[0];
+    const t = prob ? prob.tipo : 'ok';
+    const ic = t === 'ok' ? '<svg class="ic" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#99CC33"/><path d="M4.6 8.3l2.2 2.2 4.6-4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : `<svg class="ic" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="${t === 'bad' ? '#EC357D' : '#FF9901'}"/><path d="M8 4v5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="11.8" r="1.1" fill="#fff"/></svg>`;
+    const tx = prob ? prob.titulo : 'Dados atualizados';
+    return `<div class="bstrip${t === 'ok' ? '' : ' ' + t}" role="group" aria-label="Situação dos dados">
+      <button data-act="faixa" aria-expanded="${S.faixa}">${ic}<span class="tx">${esc(tx)}</span><span class="ate">dados até ${ddmm(D.dataRef)}</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      ${S.faixa ? `<div class="det">
+        ${prob ? `<ul>${prob.itens.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        <div class="lin"><span>Dados até</span><b>${fmtData(D.dataRef)}</b></div>
+        <div class="lin"><span>${info.origem === 'publicado' ? 'Lido do data.txt em' : 'Cópia do aparelho de'}</span><b>${fmtDT(info.quando)}</b></div>
+        <div class="lin"><span>Dias no arquivo</span><b>${ini ? `${fmtData(ini.inicio)} a ${fmtData(D.dataRef)}` : '—'}</b></div>
+        <div class="lin"><span>Linhas lidas</span><b>${fmtInt(D.linhas)}</b></div>
+        <button class="btn sec" data-act="buscar">Buscar dados novos</button></div>` : ''}
+    </div>`;
   }
-  function detalhe(r) {
-    const v = valor(r);
-    return `${rotulo(r)}${r.tipo === 'MES' ? ` (${r.completo ? r.dias + ' dias' : r.dias + ' de ' + r.diasPeriodo + ' dias'})` : ''} — Dependência ${fmtPct(dcDe(v))} · ${fmtInt(v.a)} atividades · ${fmtInt(v.c)} com chamada · ${fmtInt(v.a - v.c)} sem chamada`;
+  function cardPrincipal(ini, k, meds) {
+    const cur = P[S.sel], prev = P[S.sel - 1], ult = S.sel === P.length - 1;
+    const v = valor(cur), dc = dcDe(v), med = meds[S.sel], st = sta(dc, med);
+    const vp = prev ? valor(prev) : null, dcp = prev ? dcDe(vp) : null;
+    const dist = dc != null && med != null ? dc - med : null;
+    const hiT = Math.max(.05, Math.ceil(Math.max(dc || 0, med || 0) * 1.5 * 20) / 20);
+    const fill = dc == null ? 0 : Math.min(100, dc / hiT * 100), mk = med == null ? null : med / hiT * 100;
+    const completos = cur.completo && prev && prev.completo;
+    const temParcial = P.slice(ini, ini + k).some(p => !p.completo);
+    const legParc = '<span><i class="hch"></i>mês em aberto (parcial)</span>';
+    const wdMenu = S.per !== 'DIA' ? '' : `<div class="wdbox"><button class="chip${S.wd >= 0 ? ' on' : ''}" data-act="menu" aria-haspopup="menu" aria-expanded="${S.menu}">${S.wd < 0 ? 'Todos os dias' : 'Só ' + WDP[S.wd]} ${IC.dd}</button>
+      ${S.menu ? `<div class="menu" role="menu"><button data-wd="-1" class="${S.wd < 0 ? 'on' : ''}">Todos os dias ${S.wd < 0 ? IC.ck : ''}</button><hr>${[1, 2, 3, 4, 5, 6, 0].map(w => `<button data-wd="${w}" class="${S.wd === w ? 'on' : ''}">Só ${WDP[w]} ${S.wd === w ? IC.ck : ''}</button>`).join('')}</div>` : ''}</div>`;
+    const tag = S.esc ? `<button class="tagx" data-act="semesc" aria-label="Voltar para todas as regionais">${esc(escNome(S.esc))}<b aria-hidden="true">✕</b></button>` : '';
+    const kv = [['Atividades', v.a, vp && vp.a, 'neu'], ['Com chamada', v.c, vp && vp.c, 'mau'], ['Sem chamada', v.a - v.c, vp && vp.a - vp.c, 'bom']];
+    const medTxt = S.per === 'DIA' ? (S.wd >= 0 ? `das demais ${WDP[S.wd]}` : 'dos demais dias') : 'dos demais meses';
+    return `<section class="card" id="cPrin">
+     <div class="ch"><div class="nav"><button class="a" data-act="prev" ${S.sel === 0 ? 'disabled' : ''} aria-label="${unid()} anterior">${IC.l}</button><span class="d">${esc(rotulo(cur))}<small>${subRotulo(cur, ult)}</small></span><button class="a" data-act="next" ${ult ? 'disabled' : ''} aria-label="próximo ${unid()}">${IC.r}</button></div>${wdMenu}</div>
+     <div class="lbl">Dependência de Campo${tag}</div>
+     <div class="hero"><div class="big num">${pct(dc)}</div><div style="padding-bottom:5px"><span class="pill ${st}">${STXT[st]}</span></div></div>
+     <div class="vs">${prev ? `${varDC(dc, dcp)} vs ${esc(vsRotulo(prev))} · ` : ''}${dist == null ? '' : `<b class="${dist <= 0 ? 'up' : 'dn'}">${pp(dist)} ${dist <= 0 ? 'abaixo' : 'acima'} da mediana</b>`}</div>
+     <div style="margin-top:10px"><div class="mtrack"><div class="mfill" style="width:${fill}%;background:${COR[st]}"></div>${mk == null ? '' : `<div class="mmark" style="left:${mk}%"></div>`}</div>
+     <div class="mleg"><span style="left:0">0%</span>${mk == null ? '' : `<span style="left:${mk}%;transform:translateX(-50%)">mediana ${pct(med)}</span>`}<span style="right:0">${pct0(hiT)}</span></div></div>
+     <div class="divi"><div class="lbl"><span>Atividades ${porUnid()}</span></div>${chartAtiv(ini, k, meds)}
+       <div class="leg"><span><i style="background:${COM}"></i>com chamada</span><span><i style="background:${SEM}"></i>sem chamada</span><span><svg width="22" height="10" style="vertical-align:-1px;margin-right:4px"><path d="M1,7 C6,7 7,3 11,3 S16,7 21,6" fill="none" stroke="${LINHA}" stroke-width="2.4" stroke-linecap="round"/><circle cx="11" cy="5" r="3.2" fill="#fff" stroke="${LINHA}" stroke-width="2"/></svg>Dependência (eixo à direita)</span>${temParcial ? legParc : ''}</div></div>
+     <div class="divi"><div class="lbl"><span>Dependência ${porUnid()}</span></div>${chartDC(ini, k, meds)}
+       <div class="leg"><span><i style="background:#99CC33"></i>Normal</span><span><i style="background:#FF9901"></i>Em atenção</span><span><i style="background:#EC357D"></i>Crítico</span><span>- - mediana ${medTxt}</span>${temParcial ? legParc : ''}</div>
+       <div class="hint">Normal = na mediana ou abaixo · Em atenção = até ${Math.round(ATENCAO * 100)}% acima · Crítico = mais de ${Math.round(ATENCAO * 100)}% acima. Toque numa coluna ou numa linha da tabela, ou use ‹ ›, para trocar ${S.per === 'MES' ? 'o mês' : 'o dia'}. A página inteira acompanha.</div></div>
+     <div class="divi"><div class="stats">${kv.map(([kk, a, b, tp]) => `<div class="st"><div class="k">${kk}</div><div class="v num">${fmtInt(a)}</div><div class="x">${prev ? varQ(a, b, completos, tp) : '<span class="neu">—</span>'}</div></div>`).join('')}</div></div>
+    </section>`;
   }
 
   // ---------------- Regionais e clusters ----------------
-  function linhaEsc(e, cur, serie, ic, cls) {
-    const v = valor(cur, e), dc = dcDe(v);
-    const meds = medianas(serie, e), st = status(dc, meds[ic]);
-    const prev = ic > 0 ? serie[ic - 1] : null;
-    const dv = prev ? (() => { const b = dcDe(valor(prev, e)); return dc == null || b == null ? null : dc - b; })() : null;
-    const on = escopo && escopo.reg === e.reg && (escopo.cl || null) === (e.cl || null);
-    return `<button class="rgb${on ? ' sel' : ''}" data-reg="${esc(e.reg)}"${e.cl ? ` data-cl="${esc(e.cl)}"` : ''} aria-pressed="${on}">
-      <span class="nm"><b>${esc(e.cl || nomeReg(e.reg))}</b><small>${fmtInt(v.a)} ativ. · ${fmtInt(v.c)} com chamada</small></span>
-      <span class="vl"><span class="pill ${st}">${fmtPct(dc)}</span><small>${dv == null ? '<span class="dlt neu">—</span>' : ppDC(dv)}</small></span></button>`;
+  // ordena por atividades ou por Dependência; S.dir = -1 (maior primeiro) ou 1 (menor primeiro)
+  function ordenar(lista) {
+    const chave = x => S.ord === 'DC' ? (dcDe(x.v) ?? -1) : x.v.a;
+    return lista.sort((a, b) => (a.fixo - b.fixo) || S.dir * (chave(a) - chave(b)) || b.v.a - a.v.a || a.nome.localeCompare(b.nome, 'pt-BR'));
   }
-  function cardRegionais(t, cur, serie) {
-    const ic = serie.indexOf(cur);
-    const regs = Object.keys(cur.regs).sort((a, b) => (a === SEM_REGIONAL) - (b === SEM_REGIONAL) || cur.regs[b].a - cur.regs[a].a);
-    const per = t === 'DIA' ? fmtData(cur.inicio) : rotulo(cur);
-    const corpo = regs.map(reg => {
-      const aberta = abertas.has(reg);
-      let cl = '';
-      if (aberta) {
-        const R = cur.regs[reg];
-        const nomes = Object.keys(R.cls).sort((a, b) => ordCl === 'DC'
-          ? (dcDe(R.cls[b]) ?? -1) - (dcDe(R.cls[a]) ?? -1) || R.cls[b].a - R.cls[a].a
-          : R.cls[b].a - R.cls[a].a);
-        const n = qtdCl[reg] || CLUSTERS_PAGINA, mostra = nomes.slice(0, n), resto = nomes.length - mostra.length;
-        cl = `<div class="cls">
-          <div class="ord"><span>Ordenar</span><div class="seg"><button data-ord="ATIV" class="${ordCl === 'ATIV' ? 'on' : ''}">Atividades</button><button data-ord="DC" class="${ordCl === 'DC' ? 'on' : ''}">Dependência</button></div></div>
-          ${mostra.map(c => linhaEsc({ reg, cl: c }, cur, serie, ic)).join('')}
-          ${resto > 0 ? `<button class="mais" data-mais="${esc(reg)}">Exibir + ${Math.min(resto, CLUSTERS_PAGINA)} clusters</button>` : ''}</div>`;
+  function linhaRC(e, nome, cur, prev, medC, maxRef, cl) {
+    const v = valor(cur, e), dc = dcDe(v), st = sta(dc, medC);
+    const dcp = prev ? dcDe(valor(prev, e)) : null;
+    const on = S.esc && S.esc.reg === e.reg && (S.esc.cl || null) === (e.cl || null);
+    // barrinha horizontal: responde ao "Ordenar" (Atividades = com/sem chamada; Dependência = cor da situação)
+    const hb = S.ord === 'DC'
+      ? `<i style="width:${dc == null || !maxRef ? 0 : dc / maxRef * 100}%;background:${COR[st]}"></i>`
+      : `<i style="width:${maxRef ? v.c / maxRef * 100 : 0}%;background:${COM}"></i><i style="width:${maxRef ? (v.a - v.c) / maxRef * 100 : 0}%;background:${SEM}"></i>`;
+    const aberta = !cl && S.abertas.has(e.reg);
+    const tg = cl ? '<span class="tgv"></span>' : `<button class="tg" data-exp="${esc(e.reg)}" aria-expanded="${aberta}" aria-label="${aberta ? 'Fechar' : 'Abrir'} os clusters de ${esc(nome)}">${IC.tg}</button>`;
+    return `<div class="rw${cl ? ' cl' : ''}${on ? ' sel' : ''}">${tg}
+      <button class="bd" data-reg="${esc(e.reg)}"${e.cl != null ? ` data-cl="${esc(e.cl)}"` : ''} aria-pressed="${on}"><span class="nm"><b>${esc(nome)}</b><small>${fmtInt(v.a)}</small></span>
+        <span class="sb">${fmtInt(v.c)} com chamada · ${fmtInt(v.a - v.c)} sem</span><span class="hb">${hb}</span></button>
+      <span class="dc"><span class="pill ${st} num">${pct(dc)}</span><small>${prev ? varDCc(dc, dcp) : '<span class="neu">—</span>'}</small></span></div>`;
+  }
+  function cardRegionais() {
+    const cur = P[S.sel], prev = P[S.sel - 1];
+    const ordBtn = (id, txt) => `<button data-ord="${id}" class="${S.ord === id ? 'on' : ''}" aria-pressed="${S.ord === id}">${txt}${S.ord === id ? (S.dir < 0 ? IC.down : IC.upA) : ''}</button>`;
+    const regs = ordenar(Object.keys(cur.regs).map(nome => ({ nome, v: cur.regs[nome], fixo: nome === SEM_REGIONAL ? 1 : 0 })));
+    const maxDe = l => S.ord === 'DC' ? Math.max(0, ...l.map(x => dcDe(x.v) ?? 0)) : Math.max(0, ...l.map(x => x.v.a));
+    const mxR = maxDe(regs);
+    const corpo = regs.map(r => {
+      const e = { reg: r.nome };
+      let h = linhaRC(e, nomeReg(r.nome), cur, prev, medianas(P, e)[S.sel], mxR, false);
+      if (S.abertas.has(r.nome)) {
+        const cls = ordenar(Object.keys(r.v.cls).map(nome => ({ nome, v: r.v.cls[nome], fixo: 0 })));
+        const n = S.qtd[r.nome] || CLUSTERS_PAGINA, mostra = cls.slice(0, n), resto = cls.length - mostra.length, mxC = maxDe(cls);
+        h += mostra.map(c => { const ec = { reg: r.nome, cl: c.nome }; return linhaRC(ec, c.nome, cur, prev, medianas(P, ec)[S.sel], mxC, true); }).join('');
+        if (resto > 0) h += `<div class="rw cl" style="border-top:0;padding:0"><span></span><button class="mais" data-mais="${esc(r.nome)}">Exibir + ${Math.min(resto, CLUSTERS_PAGINA)} clusters</button></div>`;
       }
-      return `<div class="rg"><div class="rgl">${linhaEsc({ reg }, cur, serie, ic)}
-        <button class="exp" data-exp="${esc(reg)}" aria-expanded="${aberta}" aria-label="${aberta ? 'Fechar' : 'Abrir'} clusters de ${esc(nomeReg(reg))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>${cl}</div>`;
+      return h;
     }).join('');
-    return `<div class="card" id="cRegs"><h2>Regionais<small>${esc(per)} · toque para filtrar os gráficos · seta abre os clusters</small></h2>${corpo}
-      <div class="small muted" style="margin-top:8px">Valor = Dependência de Campo do ${t === 'DIA' ? 'dia' : 'mês'}, na cor da situação contra a mediana dos demais ${t === 'DIA' ? (filtroDia != null ? WD_PLURAL[filtroDia] : 'dias') : 'meses'} da própria regional/cluster. Abaixo, a variação contra ${t === 'DIA' ? (filtroDia != null ? WD_ANTERIOR[filtroDia] : 'o dia anterior') : 'o mês anterior'}.</div></div>`;
+    const vsTxt = !prev ? '' : S.per === 'DIA' ? (S.wd >= 0 ? `o mesmo dia da semana anterior` : 'o dia anterior') : 'o mês anterior';
+    return `<section class="card" id="cRegs"><div class="ch"><h2>Regionais · ${esc(rotuloCurto(cur))}</h2></div>
+      <div class="ordbar"><span class="lbl">Ordenar</span><div class="seg">${ordBtn('ATIV', 'Atividades')}${ordBtn('DC', 'Dependência')}</div></div>
+      <div class="rcab"><span></span><span>${S.ord === 'DC' ? 'Barra: dependência' : 'Barra: atividades'}</span><span>Dep.</span></div>
+      ${corpo}
+      <div class="hint">Toque no nome para ver a regional ou o cluster no painel inteiro · seta abre os clusters · toque de novo na ordenação para inverter. Cor = situação contra a mediana ${S.per === 'DIA' ? (S.wd >= 0 ? `das demais ${WDP[S.wd]}` : 'dos demais dias') : 'dos demais meses'} da própria regional ou cluster${vsTxt ? `; embaixo, a variação contra ${vsTxt} (p.p.)` : ''}.</div></section>`;
   }
 
-  // ---------------- Tabela de períodos ----------------
-  function tabela(t, items, serie, fd) {
-    const tdV = (a, suf, inv) => a == null ? '<td class="tv nd">—</td>' : (() => { const x = r1(a * 100); const cls = inv ? 'neu' : x === 0 ? 'neu' : x > 0 ? 'down' : 'up'; return `<td class="tv"><span class="dlt ${cls}">${x === 0 ? '' : x > 0 ? '▲' : '▼'}${Math.abs(x).toFixed(1).replace('.', ',')}${suf}</span></td>`; })();
-    const meds = medianas(serie, escopo);
-    return `<div class="card"><h2>${t === 'DIA' ? (fd != null ? Cap(WD_PLURAL[fd]) : 'Dias') : 'Meses'}<small>${esc(escNome(escopo))}</small></h2><div style="overflow-x:auto"><table class="conf">
-      <thead><tr><th>${t === 'DIA' ? 'DIA' : 'MÊS'}</th>${t === 'DIA' ? '' : '<th>DIAS</th>'}<th>ATIV.</th><th>VAR.</th><th>DEP.</th><th>VAR. DEP.</th></tr></thead><tbody>
-      ${[...items].reverse().map(r => { const i = serie.indexOf(r), ant = serie[i - 1], v = valor(r), dc = dcDe(v);
-        return `<tr data-id="${idDe(r)}" class="${idDe(r) === sel ? 'sel' : ''}"><td>${esc(rotulo(r))}</td>${t === 'DIA' ? '' : `<td class="${r.completo ? '' : 'dias-aberto'}">${r.completo ? r.dias : r.dias + '/' + r.diasPeriodo}</td>`}
-        <td>${fmtInt(v.a)}</td>${tdV(varAtiv(r, ant), '%', true)}<td><span class="pill ${status(dc, meds[i])}">${fmtPct(dc)}</span></td>${tdV(varDC(r, ant), '', false)}</tr>`; }).join('')}
-      </tbody></table></div>
-      <div class="small muted" style="margin-top:6px">VAR. = variação de atividades (%) · VAR. DEP. = variação da Dependência (p.p.), sempre contra ${t === 'DIA' ? (fd != null ? WD_ANTERIOR[fd] : 'o dia anterior') : 'o mês anterior'}.${t === 'MES' ? ' Mês aberto: DIAS mostra dias até agora / dias do mês; a variação de atividades só aparece com o mês fechado.' : ''}</div></div>`;
-  }
-
-  // ---------------- Gráficos (SVG) ----------------
-  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  const corSt = s => s === 'VERDE' ? css('--verdeS') : s === 'AMARELO' ? css('--amareloS') : s === 'VERMELHO' ? css('--vermelhoS') : css('--line');
-  const halo = () => `paint-order="stroke" stroke="${css('--card')}" stroke-width="3" stroke-linejoin="round"`;
-  const opac = r => sel && idDe(r) !== sel ? ' opacity=".42"' : '';
-  function numCurto(v, largo) {
-    if (largo) return fmtInt(v);
-    if (v >= 1000) return (v / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'k';
-    return String(Math.round(v));
-  }
-  function faixaSel(items, L, bw, T, h) {
-    const i = items.findIndex(r => idDe(r) === sel);
-    return i < 0 ? '' : `<rect x="${L + i * bw + 1}" y="${T - 14}" width="${bw - 2}" height="${h + 14}" rx="6" fill="${css('--selbg')}" stroke="${css('--selln')}" stroke-width="1"/>`;
-  }
-  function xLabels(items, t, L, bw, H) {
-    return items.map((d, i) => {
-      const cx = L + i * bw + bw / 2, s = idDe(d) === sel, cor = s ? css('--selink') : css('--ink2');
-      if (t === 'DIA') {
-        const wd = wdDe(d), dom = wd === 0;
-        return `<text x="${cx}" y="${H - 22}" font-size="10.5" font-weight="${s ? 800 : 600}" text-anchor="middle" fill="${dom ? css('--vermelho') : cor}">${filtroDia != null ? ddmm(d) : rotulo(d, true)}</text>
-          <text x="${cx}" y="${H - 8}" font-size="9.5" font-weight="${dom || s ? 700 : 400}" text-anchor="middle" fill="${dom ? css('--vermelho') : s ? css('--selink') : css('--ink3')}">${SEMANA_ABR[wd]}</text>`;
-      }
-      return `<text x="${cx}" y="${H - 22}" font-size="10.5" font-weight="${s ? 800 : 600}" text-anchor="middle" fill="${cor}">${rotulo(d, true)}</text>
-        <text x="${cx}" y="${H - 8}" font-size="9.5" text-anchor="middle" fill="${s ? css('--selink') : d.completo ? css('--ink3') : css('--user')}" font-weight="${d.completo && !s ? 400 : 700}">${d.dias}d</text>`;
+  function cardTabela(ini, k, meds) {
+    const idx = [];
+    if (S.todos) for (let i = P.length - 1; i >= 0; i--) idx.push(i);
+    else for (let i = ini + k - 1; i >= ini; i--) idx.push(i);
+    const nome = S.per === 'DIA' ? 'Dias' : 'Meses';
+    const lin = idx.map(i => {
+      const p = P[i], q = P[i - 1], v = valor(p), dc = dcDe(v), ast = p.completo ? '' : '*';
+      const a = p.tipo === 'DIA' ? `${+p.inicio.slice(8, 10)}/${MES[+p.inicio.slice(5, 7) - 1]} <small>${WD[wdDe(p.inicio)]}</small>` : rotuloCurto(p) + ast;
+      const dz = p.tipo === 'DIA' ? '' : `<td class="num dz${p.completo ? '' : ' parc'}">${p.dias}/${p.diasPeriodo}</td>`;
+      return `<tr data-i="${i}" class="${i === S.sel ? 'sel' : ''}"><td>${a}</td>${dz}<td class="num">${fmtInt(v.a)}</td><td class="num vr">${q ? varQ(v.a, valor(q).a, p.completo && q.completo, 'neu').replace(' ', '') : '—'}</td><td><span class="pill ${sta(dc, meds[i])} num">${pct(dc)}</span></td><td class="num vr">${q ? varDCc(dc, dcDe(valor(q))) : '—'}</td></tr>`;
     }).join('');
-  }
-  const RAIO = 4;
-  function barra(x, yTop, w, yBase, fill, raio = true) {
-    const h = Math.max(0, yBase - yTop); if (h <= 0) return '';
-    const r = raio ? Math.min(RAIO, w / 2, h) : 0;
-    return `<path d="M${x},${yBase} V${yTop + r} A${r},${r} 0 0 1 ${x + r},${yTop} H${x + w - r} A${r},${r} 0 0 1 ${x + w},${yTop + r} V${yBase} Z" fill="${fill}"/>`;
-  }
-  const largura = bw => Math.max(8, Math.min(28, bw * 0.56));
-  const hits = (items, L, bw, T, h) => items.map((d, i) => `<rect class="hit" data-i="${i}" x="${L + i * bw}" y="${T - 14}" width="${bw}" height="${h + 14}" fill="transparent"/>`).join('');
-  const hatch = id => `<defs><pattern id="${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" fill="#fff" fill-opacity=".5"/></pattern></defs>`;
-  function passo(max, alvo) { const bruto = max / alvo, p = Math.pow(10, Math.floor(Math.log10(bruto))), n = bruto / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
-
-  // barras empilhadas (embaixo: com chamada; em cima: sem chamada) + linha da Dependência (eixo direito)
-  function chartAtiv(items, t) {
-    const W = 360, H = 226, L = 28, R = 28, T = 24, B = 40, iw = W - L - R, ih = H - T - B;
-    const vs = items.map(d => valor(d));
-    const maxA = Math.max(...vs.map(v => v.a), 1);
-    const stA = passo(maxA, 4), max = Math.ceil(maxA * 1.02 / stA) * stA;
-    const y = v => T + ih - v / max * ih;
-    const dcs = vs.map(dcDe).filter(v => v != null);
-    // eixo direito: a linha fica na faixa de cima, acima da maioria das barras
-    const dMin = Math.min(...dcs, 0.5), dMax = Math.max(...dcs, 0);
-    const amp = Math.max(dMax - dMin, 0.01);
-    const stD = passo(amp * 2.4, 4);
-    const hi = Math.ceil((dMax + amp * 0.25) / stD) * stD;
-    const lo = Math.max(0, hi - stD * Math.max(4, Math.ceil((hi - dMin + amp * 1.2) / stD)));
-    const yn = v => T + ih - (v - lo) / (hi - lo) * ih;
-    const bw = iw / items.length, w = largura(bw), largo = bw >= 40, fs = bw >= 34 ? 9.5 : bw >= 24 ? 8.5 : 7.5;
-    let g = '';
-    for (let v = 0; v <= max + 1e-9; v += stA) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--line')}"/><text x="${L - 3}" y="${y(v) + 3}" font-size="7.5" text-anchor="end" fill="${css('--ink3')}">${v >= 1000 ? (v / 1000).toLocaleString('pt-BR') + 'k' : Math.round(v)}</text>`;
-    for (let v = lo; v <= hi + 1e-9; v += stD) g += `<text x="${W - R + 3}" y="${yn(v) + 3}" font-size="7.5" text-anchor="start" fill="${css('--laranjaL')}">${(v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</text>`;
-    const bars = items.map((d, i) => {
-      const v = vs[i], x0 = L + i * bw + (bw - w) / 2, yb = y(0), yc = y(v.c), yt = y(v.a);
-      return `<g${opac(d)}>${barra(x0, yt, w, yb, css('--barSem'))}${barra(x0, yc, w, yb, css('--barCom'), v.c === v.a)}${!d.completo ? barra(x0, yt, w, yb, 'url(#hatchA)') : ''}</g>`;
-    }).join('');
-    const labs = items.map((d, i) => { const s = idDe(d) === sel; return `<text x="${L + i * bw + bw / 2}" y="${(y(vs[i].a) - 5).toFixed(1)}" font-size="${s ? fs + .5 : fs}" font-weight="700" text-anchor="middle" fill="${s ? css('--selink') : css('--ink2')}" ${halo()}${opac(d)}>${numCurto(vs[i].a, largo)}</text>`; }).join('');
-    const pts = items.map((d, i) => { const dc = dcDe(vs[i]); return dc == null ? null : [L + i * bw + bw / 2, yn(dc), d, dc]; }).filter(Boolean);
-    // rótulo da Dependência: em cima, embaixo ou ao lado do marcador, onde não encavalar
-    const fsN = bw >= 34 ? 9 : bw >= 24 ? 8.5 : 7.5;
-    const curva = amostrasCurva(pts);
-    const obst = items.map((d, i) => { const x = L + i * bw + bw / 2, yv = y(vs[i].a) - 5, hw = numCurto(vs[i].a, largo).length * fs * 0.3 + 1.5; return [x - hw, yv - fs * 0.95 - 1.5, x + hw, yv + fs * 0.25 + 1.5]; })
-      .concat(pts.map(p => { const r = (idDe(p[2]) === sel ? 5 : 3.6) + 1.6; return [p[0] - r, p[1] - r, p[0] + r, p[1] + r]; }));
-    const area = [L - 2, 2, W - R + 2, y(0) - 1];
-    const sobre = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-    const rot = pts.map(p => {
-      const [x, py, d, dc] = p, sl = idDe(d) === sel, rr = sl ? 5 : 3.6, f = sl ? fsN + .5 : fsN;
-      const txt = p1(dc), hw = txt.length * f * 0.3 + 1;
-      const cima = py - rr - 2.5 - f * 0.22, baixo = py + rr + 2.5 + f * 0.92, lado = hw + rr + 2.5;
-      const cands = [];
-      for (const [b, pv] of [[cima, 0], [baixo, 0.5], [py + f * 0.35, 3]])
-        for (const [dx, ph] of [[0, 0], [-0.5, 1], [0.5, 1], [-1, 2], [1, 2]]) {
-          if (pv === 3 && dx === 0) continue;
-          const cx = Math.min(Math.max(x + dx * lado, area[0] + hw), area[2] - hw);
-          cands.push([cx, b, pv + ph + Math.abs(cx - x) / lado * 0.5]);
-        }
-      let best = null;
-      for (const [cx, b, pref] of cands) {
-        const bx = [cx - hw, b - f * 0.92, cx + hw, b + f * 0.22];
-        let c = pref;
-        for (const o of obst) { const a = sobre(bx, o); if (a > 0) c += 50 + a; }
-        if (curva.some(q => q[0] > bx[0] - 1 && q[0] < bx[2] + 1 && q[1] > bx[1] - 1 && q[1] < bx[3] + 1)) c += 20;
-        if (bx[0] < area[0] || bx[2] > area[2] || bx[1] < area[1] || bx[3] > area[3]) c += 1000;
-        if (!best || c < best.c) best = { c, cx, b, bx };
-      }
-      obst.push(best.bx);
-      return `<text x="${best.cx.toFixed(1)}" y="${best.b.toFixed(1)}" font-size="${f}" font-weight="800" text-anchor="middle" fill="${css('--dcLab')}" ${halo()}>${txt}</text>`;
-    });
-    const linha = pts.length ? `<path d="${curvaSuave(pts)}" fill="none" stroke="${css('--laranjaL')}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" opacity="${sel ? .65 : 1}"/>
-      ${pts.map((p, j) => `<g${opac(p[2])}><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${idDe(p[2]) === sel ? 5 : 3.6}" fill="${css('--card')}" stroke="${css('--laranjaL')}" stroke-width="2.2"/>${rot[j]}</g>`).join('')}` : '';
-    return `<svg viewBox="0 0 ${W} ${H}" id="ch1" role="img" aria-label="Atividades e Dependência de Campo">${hatch('hatchA')}
-      ${faixaSel(items, L, bw, T, ih + B)}${g}${bars}${labs}${linha}${xLabels(items, t, L, bw, H)}${hits(items, L, bw, T, ih + B)}</svg>`;
-  }
-  // barras da Dependência na cor da situação + linha tracejada da mediana (uma por coluna)
-  function chartDC(items, t, meds) {
-    const W = 360, H = 220, L = 24, R = 6, T = 24, B = 40, iw = W - L - R, ih = H - T - B;
-    const dcs = items.map(d => dcDe(valor(d)));
-    const todos = dcs.concat(meds).filter(v => v != null);
-    const mx = todos.length ? Math.max(...todos) : 0.1;
-    const st = passo(mx * 1.15, 5), hi = Math.ceil(mx * 1.15 / st) * st || st, lo = 0;
-    const y = v => T + ih - (v - lo) / (hi - lo) * ih;
-    const bw = iw / items.length, w = largura(bw);
-    let g = '';
-    for (let v = lo; v <= hi + 1e-9; v += st) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--line')}"/><text x="${L - 3}" y="${y(v) + 3}" font-size="7.5" text-anchor="end" fill="${css('--ink3')}">${(v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</text>`;
-    const bars = items.map((d, i) => {
-      if (dcs[i] == null) return '';
-      const x = L + i * bw + (bw - w) / 2, yt = y(dcs[i]), yb = y(lo);
-      return `<g${opac(d)}>${barra(x, yt, w, yb, corSt(status(dcs[i], meds[i])))}${!d.completo ? barra(x, yt, w, yb, 'url(#hatchD)') : ''}</g>`;
-    }).join('');
-    // mediana: um trecho por coluna (mediana igual entre vizinhas = linha contínua)
-    let ml = '', ini = 0;
-    for (let i = 1; i <= items.length; i++) if (i === items.length || Math.abs((meds[i] ?? -1) - (meds[ini] ?? -1)) > 1e-12) {
-      if (meds[ini] != null) ml += `<line x1="${(L + ini * bw).toFixed(1)}" x2="${(L + i * bw).toFixed(1)}" y1="${y(meds[ini]).toFixed(1)}" y2="${y(meds[ini]).toFixed(1)}" stroke="${css('--ink2')}" stroke-dasharray="4 3" stroke-width="1.5"/>`;
-      ini = i;
-    }
-    const fs = bw >= 34 ? 10.5 : bw >= 24 ? 9 : 7.5;
-    const vl = items.map((d, i) => dcs[i] == null ? '' : `<text x="${L + i * bw + bw / 2}" y="${y(dcs[i]) - 5}" font-size="${idDe(d) === sel ? fs + 1 : fs}" font-weight="800" text-anchor="middle" fill="${idDe(d) === sel ? css('--selink') : css('--ink')}" ${halo()}${opac(d)}>${p1(dcs[i])}</text>`).join('');
-    return `<svg viewBox="0 0 ${W} ${H}" id="ch2" role="img" aria-label="Dependência de Campo">${hatch('hatchD')}
-      ${faixaSel(items, L, bw, T, ih + B)}${g}${bars}${ml}${vl}${xLabels(items, t, L, bw, H)}${hits(items, L, bw, T, ih + B)}</svg>`;
-  }
-  // curva suave monotônica (Fritsch–Carlson)
-  function tangentes(pts) {
-    const n = pts.length, dx = [], m = [], t = new Array(n);
-    for (let i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; m[i] = (pts[i + 1][1] - pts[i][1]) / dx[i]; }
-    t[0] = m[0]; t[n - 1] = m[n - 2];
-    for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
-    for (let i = 0; i < n - 1; i++) {
-      if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
-      const a = t[i] / m[i], b = t[i + 1] / m[i], h = a * a + b * b;
-      if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
-    }
-    return { dx, t };
-  }
-  function curvaSuave(pts) {
-    const n = pts.length;
-    if (n < 3) return pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
-    const { dx, t } = tangentes(pts);
-    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
-    for (let i = 0; i < n - 1; i++) {
-      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], h3 = dx[i] / 3;
-      d += ` C${(x0 + h3).toFixed(1)},${(y0 + t[i] * h3).toFixed(1)} ${(x1 - h3).toFixed(1)},${(y1 - t[i + 1] * h3).toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
-    }
-    return d;
-  }
-  function amostrasCurva(pts) {
-    const n = pts.length, out = [];
-    if (n < 2) return pts.map(p => [p[0], p[1]]);
-    if (n < 3) { for (let k = 0; k <= 40; k++) { const u = k / 40; out.push([pts[0][0] + (pts[1][0] - pts[0][0]) * u, pts[0][1] + (pts[1][1] - pts[0][1]) * u]); } return out; }
-    const { dx, t } = tangentes(pts);
-    for (let i = 0; i < n - 1; i++) {
-      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], h3 = dx[i] / 3, c1 = [x0 + h3, y0 + t[i] * h3], c2 = [x1 - h3, y1 - t[i + 1] * h3];
-      for (let k = 0; k <= 30; k++) { const u = k / 30, v = 1 - u; out.push([v * v * v * x0 + 3 * v * v * u * c1[0] + 3 * v * u * u * c2[0] + u * u * u * x1, v * v * v * y0 + 3 * v * v * u * c1[1] + 3 * v * u * u * c2[1] + u * u * u * y1]); }
-    }
-    return out;
+    return `<section class="card"><div class="ch"><h2>${nome}${S.wd >= 0 && S.per === 'DIA' ? ' · só ' + WDP[S.wd] : ''}</h2><button class="chip" data-act="todos">${S.todos ? 'Ver menos' : `Ver todos (${P.length})`} ${S.todos ? '' : IC.r}</button></div>
+      <table><thead><tr><th>${S.per === 'DIA' ? 'Dia' : 'Mês'}</th>${S.per === 'DIA' ? '' : '<th>Dias</th>'}<th>Ativ.</th><th>Var.</th><th>Dep.</th><th>Var. Dep.</th></tr></thead><tbody>${lin}</tbody></table>
+      <div class="hint">Var. = variação das atividades (%) · Var. Dep. = em pontos percentuais; sempre contra ${S.per === 'DIA' ? (S.wd >= 0 ? 'o mesmo dia da semana anterior' : 'o dia anterior') : 'o mês anterior'}.${S.per === 'MES' ? ' Dias = dias com dados do mês. * mês parcial (sem variação de atividades).' : ''}</div></section>`;
   }
 
-  // ---------------- Toques ----------------
-  function ligarToques(items) {
-    const toggle = id => manterRolagem(() => { sel = sel === id ? null : id; });
-    ['#ch1', '#ch2'].forEach(s => { const el = $(s); if (el) el.addEventListener('click', e => { const h = e.target.closest('[data-i]'); if (h) toggle(idDe(items[+h.dataset.i])); }); });
-    main.querySelectorAll('table.conf tbody tr').forEach(tr => tr.addEventListener('click', () => toggle(tr.dataset.id)));
-    main.querySelectorAll('.rgb').forEach(b => b.onclick = () => manterRolagem(() => {
-      const e = { reg: b.dataset.reg }; if (b.dataset.cl != null) e.cl = b.dataset.cl;
-      const igual = escopo && escopo.reg === e.reg && (escopo.cl || null) === (e.cl || null);
-      escopo = igual ? null : e;
-    }));
-    main.querySelectorAll('.exp').forEach(b => b.onclick = () => manterRolagem(() => { const r = b.dataset.exp; if (abertas.has(r)) abertas.delete(r); else abertas.add(r); }));
-    main.querySelectorAll('[data-ord]').forEach(b => b.onclick = () => manterRolagem(() => { ordCl = b.dataset.ord; }));
-    main.querySelectorAll('[data-mais]').forEach(b => b.onclick = () => manterRolagem(() => { const r = b.dataset.mais; qtdCl[r] = (qtdCl[r] || CLUSTERS_PAGINA) + CLUSTERS_PAGINA; }));
+  // ---------------- desenho ----------------
+  function render(anima) {
+    const m = $('#main');
+    const porTipo = t => D ? D.per.filter(p => p.tipo === t).length : 0;
+    document.querySelectorAll('#segPer [data-per]').forEach(b => { b.classList.toggle('on', b.dataset.per === S.per); b.disabled = !porTipo(b.dataset.per); });
+    $('.sub').style.top = $('header').offsetHeight + 'px';
+    if (!D) {
+      m.innerHTML = `${prob ? `<div class="bstrip bad"><button aria-expanded="true"><span class="tx">${esc(prob.titulo)}</span></button><div class="det"><ul>${prob.itens.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>` : ''}<div class="card vazio"><p>Nenhum dado ainda.</p><button class="btn" data-act="buscar">Tentar de novo</button></div>`;
+      $('#bLimpar').disabled = true; return;
+    }
+    if (!porTipo(S.per)) S.per = porTipo('DIA') ? 'DIA' : 'MES';
+    P = periodos();
+    if (!P.length) { S.wd = -1; P = periodos(); }
+    if (S.sel == null || S.sel >= P.length) S.sel = P.length - 1;
+    if (S.fim == null || S.fim >= P.length) S.fim = P.length - 1;
+    const k = Math.min(JANELA, P.length);
+    if (S.sel > S.fim) S.fim = S.sel;
+    if (S.sel < S.fim - k + 1) S.fim = S.sel + k - 1;
+    S.fim = Math.max(k - 1, Math.min(P.length - 1, S.fim));
+    const ini = S.fim - k + 1;
+    const meds = medianas(P, S.esc);
+    m.classList.toggle('anima', !!anima);
+    m.innerHTML = faixa() + cardPrincipal(ini, k, meds) + cardRegionais() + cardTabela(ini, k, meds) +
+      `<div class="footer">Dependência de Campo v${APP_VERSION} · dados até ${fmtData(D.dataRef)}</div>`;
+    $('#bLimpar').disabled = naMaisRecente() && !S.esc;
   }
+  function naMaisRecente() {
+    const todos = D.per.filter(p => p.tipo === S.per), ult = todos[todos.length - 1], cur = P[S.sel];
+    return S.wd < 0 && !!cur && !!ult && cur.inicio === ult.inicio;
+  }
+  const reinicia = () => { S.sel = null; S.fim = null; S.todos = false; };
+  const manter = fn => { const y = scrollY; fn(); render(false); scrollTo(0, y); };
 
-  // ---------------- Dia ⇄ Mês (botões e arrastar para o lado) ----------------
-  const ORDEM_MODOS = ['DIA', 'MES'];
-  const semAnim = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function setModo(m, dir) {
-    if (dir == null) dir = Math.sign(ORDEM_MODOS.indexOf(m) - ORDEM_MODOS.indexOf(modo)) || 1;
-    manterRolagem(() => { modo = m; sel = null; });
-    const pag = $('#pag'); if (!pag || semAnim()) return;
-    pag.style.transition = 'none'; pag.style.transform = `translateX(${dir * 38}%)`; pag.style.opacity = '0';
-    requestAnimationFrame(() => requestAnimationFrame(() => { pag.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1), opacity .24s'; pag.style.transform = ''; pag.style.opacity = ''; }));
-  }
-  function vizinho(step) {
-    if (!D) return null;
-    const i = ORDEM_MODOS.indexOf(modo), alvo = ORDEM_MODOS[i + step];
-    return alvo && D.per.some(p => p.tipo === alvo) ? alvo : null;
-  }
-  (function gesto() {
-    let st = null, arrastou = false;
-    main.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'mouse' || !e.isPrimary) return;
-      const pag = $('#pag'); if (!pag || !e.target.closest('#pag')) return;
-      st = { x: e.clientX, y: e.clientY, id: e.pointerId, dir: null, dx: 0, pag };
-    });
-    main.addEventListener('pointermove', e => {
-      if (!st || e.pointerId !== st.id) return;
-      const dx = e.clientX - st.x, dy = e.clientY - st.y;
-      if (!st.dir) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; st.dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'h' : 'v'; if (st.dir === 'h') st.pag.style.transition = 'none'; }
-      if (st.dir !== 'h') return;
-      st.dx = dx;
-      const mov = vizinho(dx < 0 ? 1 : -1) ? dx : dx * 0.22;
-      st.pag.style.transform = `translateX(${mov}px)`;
-      st.pag.style.opacity = String(1 - Math.min(0.45, Math.abs(mov) / 700));
-    });
-    const fim = e => {
-      if (!st || e.pointerId !== st.id) return;
-      const s = st; st = null;
-      if (s.dir !== 'h') return;
-      arrastou = true; setTimeout(() => { arrastou = false; }, 350);
-      const W = main.clientWidth, step = s.dx < 0 ? 1 : -1, alvo = vizinho(step);
-      if (alvo && Math.abs(s.dx) > Math.min(70, W * 0.18)) {
-        if (semAnim()) { setModo(alvo, step); return; }
-        s.pag.style.transition = 'transform .14s ease-in, opacity .14s'; s.pag.style.transform = `translateX(${-step * W * 0.6}px)`; s.pag.style.opacity = '0';
-        setTimeout(() => setModo(alvo, step), 140);
-      } else { s.pag.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s'; s.pag.style.transform = ''; s.pag.style.opacity = ''; }
-    };
-    main.addEventListener('pointerup', fim);
-    main.addEventListener('pointercancel', fim);
-    main.addEventListener('click', e => { if (arrastou) { e.stopPropagation(); e.preventDefault(); } }, true);
-  })();
+  // ---------------- ações ----------------
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-per],[data-wd],[data-act],[data-i],[data-reg],[data-exp],[data-ord],[data-mais],#bLimpar');
+    if (!b) { if (S.menu) manter(() => { S.menu = false; }); return; }
+    const d = b.dataset;
+    if (b.id === 'bLimpar') { if (!b.disabled) { S.wd = -1; S.esc = null; S.menu = false; reinicia(); render(true); scrollTo({ top: 0, behavior: 'smooth' }); toast('Voltou para a data mais recente e todas as regionais.'); } return; }
+    if (!D && d.act !== 'buscar') return;
+    if (d.per) { if (S.per !== d.per) { S.per = d.per; S.wd = -1; S.menu = false; reinicia(); render(true); } return; }
+    if (d.wd != null) { const w = +d.wd; S.menu = false; if (w !== S.wd) { S.wd = w; reinicia(); render(true); } else manter(() => {}); return; }
+    if (d.i != null) { manter(() => { S.sel = +d.i; S.menu = false; }); return; }
+    if (d.exp != null) { manter(() => { if (S.abertas.has(d.exp)) S.abertas.delete(d.exp); else S.abertas.add(d.exp); }); return; }
+    if (d.ord) { manter(() => { if (S.ord === d.ord) S.dir = -S.dir; else { S.ord = d.ord; S.dir = -1; } }); return; }
+    if (d.mais != null) { manter(() => { S.qtd[d.mais] = (S.qtd[d.mais] || CLUSTERS_PAGINA) + CLUSTERS_PAGINA; }); return; }
+    if (d.reg != null) {
+      manter(() => {
+        const e2 = { reg: d.reg }; if (d.cl != null) e2.cl = d.cl;
+        const igual = S.esc && S.esc.reg === e2.reg && (S.esc.cl || null) === (e2.cl || null);
+        S.esc = igual ? null : e2;
+      });
+      if (S.esc) toast(`Painel mostrando: ${escNome(S.esc)}`);
+      return;
+    }
+    if (d.act === 'menu') { manter(() => { S.menu = !S.menu; }); return; }
+    if (d.act === 'prev' && S.sel > 0) { manter(() => { S.sel--; }); return; }
+    if (d.act === 'next' && S.sel < P.length - 1) { manter(() => { S.sel++; }); return; }
+    if (d.act === 'semesc') { manter(() => { S.esc = null; }); return; }
+    if (d.act === 'faixa') { manter(() => { S.faixa = !S.faixa; }); return; }
+    if (d.act === 'buscar') { buscar(true); return; }
+    if (d.act === 'todos') { manter(() => { S.todos = !S.todos; }); return; }
+  });
+  document.addEventListener('keydown', e => {
+    if (!D) return;
+    if (e.key === 'Escape' && S.menu) { manter(() => { S.menu = false; }); return; }
+    if (e.key === 'ArrowLeft' && S.sel > 0) manter(() => { S.sel--; });
+    if (e.key === 'ArrowRight' && S.sel < P.length - 1) manter(() => { S.sel++; });
+  });
+  // arrastar para o lado no card principal troca o período
+  let x0 = null, y0 = null;
+  document.addEventListener('touchstart', e => { const ok = e.target.closest('#cPrin'); x0 = ok ? e.touches[0].clientX : null; y0 = ok ? e.touches[0].clientY : null; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (x0 == null || !D) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx)) return;
+    if (dx > 0 && S.sel > 0) manter(() => { S.sel--; }); else if (dx < 0 && S.sel < P.length - 1) manter(() => { S.sel++; });
+  }, { passive: true });
 
   // exposto só para os testes automáticos
-  window.DCPainel = { versao: APP_VERSION, processar, mediana, status, estado: () => ({ D, modo, filtroDia, sel, escopo }) };
+  window.DCPainel = { versao: APP_VERSION, processar, mediana, sta, estado: () => ({ D, S, P }) };
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   iniciar();

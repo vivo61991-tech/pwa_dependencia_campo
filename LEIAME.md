@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v1.0.0)
+# Painel - Dependência de Campo (v2.0.0)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -28,14 +28,20 @@ A referência é a **mediana dos demais períodos** da série, sem contar o pró
 
 Dependência que sobe é ruim: ▲ aparece em vermelho e ▼ em verde.
 
-## Telas
-- **Cards:** Dependência de Campo, Atividades, Distância da mediana e Período.
-- **Filtro de dia da semana:** só no modo Dia. Funciona igual ao do Nível de Serviço.
-- **Gráfico 1:** barras empilhadas, com as atividades com chamada embaixo e as sem chamada em cima, e a linha da Dependência no eixo direito.
-- **Gráfico 2:** a Dependência na cor da situação, com a mediana tracejada.
+## Telas (modelo da Repaginação do Nível de Serviço)
+- **Topo:** botões Dia e Mês e o botão de limpar filtros, que volta para a data mais recente, com todos os dias e todas as regionais.
+- **Faixa dos dados:** mostra "dados até". Ao tocar, abre o detalhe: data da leitura, linhas, avisos ou erros e o botão "Buscar dados novos".
+- **Card principal:**
+  - ‹ data › e o menu "Todos os dias / Só segundas…", que compara o mesmo dia da semana.
+  - Dependência em destaque, com a situação, a variação e a distância da mediana, e a régua com a marca da mediana.
+  - Gráfico de atividades: com chamada embaixo, sem chamada em cima, linha da Dependência no eixo direito e etiquetas na cor da situação.
+  - Gráfico da Dependência, com a mediana tracejada.
+  - Atividades, com chamada e sem chamada, com variação.
 - **Regionais:**
-  - Tocar numa regional filtra os cards, os gráficos e a tabela. A seta abre os clusters.
-  - Os clusters vêm ordenados por atividades ou por dependência, 20 por vez, com o botão "Exibir + N clusters".
-  - Tocar num cluster filtra o painel por ele.
-- **Tabela:** os períodos com variação.
-- **Seleção e troca de modo:** tocar numa coluna ou linha seleciona o período. Arrastar para o lado troca entre Dia e Mês.
+  - "Ordenar" (Atividades / Dependência) fica fora da lista e ordena as regionais e os clusters. Tocar de novo na opção ligada inverte a ordem (↓ maior primeiro / ↑ menor primeiro).
+  - "Não identificado" fica sempre no fim.
+  - A barrinha horizontal de cada linha acompanha a ordenação. Em Atividades, mostra com chamada e sem chamada. Em Dependência, mostra o valor na cor da situação. A escala é contra o maior da mesma lista.
+  - A Dependência fica na coluna da direita, alinhada em todas as linhas, com a variação em p.p. embaixo.
+  - Tocar no nome filtra o painel inteiro. A seta abre os clusters, 20 por vez, com "Exibir + N clusters".
+- **Tabela:** Dias ou Meses, com "Ver todos".
+- **Trocar o período:** tocar numa coluna ou numa linha, usar ‹ ›, as setas do teclado ou arrastar o card principal para o lado.
