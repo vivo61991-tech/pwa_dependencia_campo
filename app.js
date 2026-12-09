@@ -1,7 +1,7 @@
 /* Painel - Dependência de Campo — app (modelo da Repaginação do Nível de Serviço) */
 (function () {
   'use strict';
-  const APP_VERSION = '2.0.0';
+  const APP_VERSION = '2.0.1';
   const $ = s => document.querySelector(s);
 
   // ---------------- Regras ----------------

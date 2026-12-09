@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v2.0.0)
+# Painel - Dependência de Campo (v2.0.1)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -45,3 +45,8 @@ Dependência que sobe é ruim: ▲ aparece em vermelho e ▼ em verde.
   - Tocar no nome filtra o painel inteiro. A seta abre os clusters, 20 por vez, com "Exibir + N clusters".
 - **Tabela:** Dias ou Meses, com "Ver todos".
 - **Trocar o período:** tocar numa coluna ou numa linha, usar ‹ ›, as setas do teclado ou arrastar o card principal para o lado.
+
+## Publicação
+Todos os arquivos ficam soltos na raiz do repositório, sem pastas, para o "Upload files" do GitHub funcionar direto: `index.html`, `app.js`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `LEIAME.md` e o `data.txt`.
+
+Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o botão **Recarregar o app**. Ele limpa a versão antiga guardada no aparelho, mas não apaga os dados.

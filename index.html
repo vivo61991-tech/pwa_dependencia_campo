@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Dependência de Campo</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{
   --p50:#f6f1fa; --p100:#ebe0f4; --p200:#d5bfe7; --p300:#b48fd3; --p500:#8549b5; --p700:#642A90; --p800:#52227a; --p900:#3a1658;
@@ -163,5 +163,25 @@ tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--p700)}
 <div class="sub"><div class="wrap"><div class="seg" id="segPer"><button data-per="DIA">Dia</button><button data-per="MES">Mês</button></div></div></div>
 <main class="wrap" id="main"><div class="card vazio">Carregando os dados…</div></main>
 <div class="toast" id="toast"></div>
-<script src="app.js"></script>
+<script>
+/* Proteção: se o app não iniciar (arquivo antigo em cache, erro, falta de arquivo), mostra como recarregar em vez de ficar parado em "Carregando…" */
+(function () {
+  function aviso(msg) {
+    if (window.DCPainel) return;
+    var m = document.getElementById('main'); if (!m || m.getAttribute('data-aviso')) return;
+    m.setAttribute('data-aviso', '1');
+    m.innerHTML = '<div class="card vazio"><p><b>O app não iniciou.</b></p><p class="hint">' + msg + '</p><button class="btn" id="bRecarregar">Recarregar o app</button></div>';
+    document.getElementById('bRecarregar').onclick = function () {
+      var fim = function () { location.replace(location.pathname + '?r=' + Date.now()); };
+      var ps = [];
+      if ('serviceWorker' in navigator) ps.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+      if (window.caches) ps.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+      Promise.all(ps).then(fim, fim);
+    };
+  }
+  window.addEventListener('error', function (e) { if (!window.DCPainel) setTimeout(function () { aviso('Erro ao abrir: ' + (e.message || 'arquivo do app não carregou') + '. Normalmente é uma versão antiga guardada no aparelho.'); }, 300); }, true);
+  setTimeout(function () { aviso('Demorou demais para abrir. Normalmente é uma versão antiga do app guardada no aparelho.'); }, 20000);
+})();
+</script>
+<script src="app.js?v=2.0.1"></script>
 </body></html>
