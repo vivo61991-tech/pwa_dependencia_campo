@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v3.4.0)
+# Painel - Dependência de Campo (v3.6.0)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -50,6 +50,9 @@ Dependência que sobe é ruim: ▲ aparece em vermelho e ▼ em verde.
 - **Tabela:** Dias ou Meses, com "Ver todos".
 - **Trocar o período:** tocar numa coluna ou numa linha, usar ‹ ›, as setas do teclado ou arrastar o card principal para o lado.
 
+## Ordenação das listas
+O botão com as setas, à esquerda de "Atividades · Com chamada · Dependência", inverte a ordem (maior primeiro ↔ menor primeiro) sem trocar o item escolhido. Vale no Painel e na Localidade.
+
 ## Páginas (menu de baixo)
 O período (Dia, Semana ou Mês, a data escolhida e o filtro "Só segundas…") é o mesmo nas três páginas: trocar numa vale para todas. A barra Dia/Semana/Mês fica fixa no topo só no Painel; na Localidade e na Pesquisa ela sobe junto com a página, para sobrar mais espaço.
 
@@ -63,17 +66,21 @@ O período (Dia, Semana ou Mês, a data escolhida e o filtro "Só segundas…") 
     - Escolher uma regional ou um estado (sigla, linha da lista) deixa na lista só ela, já aberta com todos os clusters ou cidades.
     - Escolher um cluster ou uma cidade (círculo do mapa ou linha da lista) deixa no mapa só ele, com os números abertos, e na lista só o grupo dele aberto com ele dentro.
     - A lista mostra "Filtrado pelo mapa: …" com o botão **Ver tudo ✕**.
+  - **O mapa mostra:** Atividades, Chamadas (com chamada) ou Dependência mudam o tamanho dos círculos, que ficam na cor da regional ou do estado. **Var. dep.** pinta cada círculo com a cor da situação (verde normal, laranja atenção, rosa crítico) contra a mediana dele mesmo; o tamanho fica pelas atividades. Trocando a data, dá para ver a situação mudando.
+  - Escolher o que o mapa mostra também ordena a lista de baixo (Var. dep. ordena pela Dependência). A ordenação da lista continua livre e só mexe na lista. A ordem da lista da Localidade é separada da do Painel.
+  - Círculos menores que antes, para não cobrir o estado quando o mapa se aproxima.
   - Dois modos: **Regionais › Clusters** (cada cluster é um círculo na cor da sua regional) ou **Estados › Cidades** (cada cidade é um círculo na cor do seu estado). O tamanho do círculo acompanha as atividades do período.
   - Tocar num círculo filtra e abre os números. **Ver tudo** volta ao Brasil inteiro.
   - Embaixo fica a lista (Regionais ou Estados, conforme o modo), com a mesma ordenação do Painel.
   - **Posição das cidades:** o app usa a posição oficial dos municípios do IBGE (arquivo `municipios.js`) quando o nome bate; quando não acha (regiões administrativas do DF, distritos), usa a posição do arquivo se ela cair dentro do próprio estado, senão a cidade fica só na lista.
   - Na visão por estado, estados vizinhos nunca têm a mesma cor.
 - **Pesquisa** (ícone de lupa):
+  - A caixa de pesquisa é retrátil: fechada, fica só o cabeçalho "Pesquisar" com a lupa à direita. Tocar abre a caixa (a lupa some). Ao escolher um resultado, ela fecha sozinha para sobrar tela; tocar no cabeçalho aberto também fecha.
   - Escolha o tipo (Regional, Cluster, Estado, Cidade, Escritório ou AT) e digite. A lista filtra enquanto você digita, sem diferenciar acento nem maiúscula. Quem começa com o texto aparece primeiro.
   - Sem nada escolhido, a página mostra todas as regionais. Ao escolher um item, a página toda passa a ser dele; o ✕ da faixa volta para "todas".
   - **Resumo:** anel da Dependência (a marca preta é a mediana), situação, mediana, distância e variação; atividades, com chamada e sem chamada.
   - **Evolução:** linha com área de todos os dias (ou semanas/meses) do arquivo, pontos na cor da situação e a mediana tracejada. Tocar num ponto escolhe a data.
-  - **Análise** (6 cartões compridos, um por linha, sempre os mesmos, na cor da situação): maior pico, menor dependência, tendência dos últimos 7 períodos, alertas recentes, sequência acima da mediana e onde olhar (a regional, o cluster ou a cidade mais crítica com volume; para cluster, cidade, escritório e AT, a comparação com o total).
+  - **Análise** (o período analisado aparece à direita do título, por exemplo "10/out a 8/dez": vai do primeiro dia do arquivo até a data escolhida; tocar noutro ponto da evolução muda o fim) (6 cartões compridos, um por linha, sempre os mesmos, na cor da situação): maior pico, menor dependência, tendência dos últimos 7 períodos, alertas recentes, sequência acima da mediana e onde olhar (a regional, o cluster ou a cidade mais crítica com volume; para cluster, cidade, escritório e AT, a comparação com o total).
   - **Calendário da dependência:** cada quadradinho é um período na cor da situação; tocar escolhe a data.
 
 ## Colunas usadas pelas páginas novas

@@ -92,7 +92,10 @@ svg.chart .col{cursor:pointer}
 .st .x{font-size:11.5px;font-weight:650}
 /* regionais e clusters */
 .ordbar{display:flex;align-items:center;gap:8px;margin:0 0 6px}
-.ordbar .oic{flex:none;width:30px;height:30px;display:grid;place-items:center;color:var(--p700);border-radius:9px;background:var(--p50);border:1px solid var(--p100)}
+.ordbar .oic{flex:none;width:30px;height:30px;display:grid;place-items:center;color:var(--p700);border-radius:9px;background:var(--p50);border:1px solid var(--p100);padding:0;cursor:pointer;transition:transform .25s}
+.ordbar .oic:active{background:var(--p100)}
+.ordbar .oic.inv svg{transform:scaleY(-1)}
+.ordbar .oic svg{transition:transform .25s}
 .ordbar .oic svg{width:17px;height:17px}
 .ordbar .seg{flex:1}
 .ordbar .seg button{display:inline-flex;align-items:center;justify-content:center;gap:4px}
@@ -302,6 +305,20 @@ td small.ate2{display:block;line-height:1.1}
 body:not(.pg-painel) .sub{position:static}
 .lfiltro{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:7px 10px;border-radius:10px;background:var(--p50,#f4eefa);font-size:12.5px;color:var(--p700)}
 .lfiltro b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pqab{width:100%;background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer}
+#cPesq.fech{padding-top:12px;padding-bottom:12px}
+#cPesq.fech .ch{margin-bottom:0}
+.pqab .lupa{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--p50);color:var(--p700)}
+.pqab .lupa .lp{width:19px;height:19px}
+.aper{flex:none;font-size:11.5px;font-weight:700;color:var(--p700);background:var(--p50);border:1px solid var(--p100);border-radius:999px;padding:4px 9px;white-space:nowrap}
+.mmet{margin:0 0 10px}
+.mmet .lbl{display:block;margin:0 0 5px 2px}
+.mmet .seg{display:grid;grid-template-columns:auto auto auto auto;gap:2px}
+.mmet .seg button{padding:7px 5px;font-size:12.5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:380px){.mmet .seg button{font-size:11.5px;padding:7px 3px}}
+.legst{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--ink2)}
+.legst span{display:inline-flex;align-items:center;gap:5px}
+.legst i{width:11px;height:11px;border-radius:50%;display:inline-block}
 </style></head>
 <body>
 <header><div class="wrap"><div class="hrow">
@@ -339,5 +356,5 @@ body:not(.pg-painel) .sub{position:static}
 <script src="leaflet.js?v=1.9.4"></script>
 <script src="municipios.js?v=1"></script>
 <script src="mapa-base.js?v=1"></script>
-<script src="app.js?v=3.4.0"></script>
+<script src="app.js?v=3.6.0"></script>
 </body></html>

@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.4.0';
+  const APP_VERSION = '3.6.0';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -194,8 +194,8 @@
     per: 'DIA', wd: -1, sel: null, fim: null, alvo: null, menu: false,   // período: o MESMO nas 3 páginas
     esc: null,                                     // filtro do painel: { t: 'R' | 'C', k }
     abertas: new Set(), ord: 'ATIV', dir: -1, todos: false, faixa: false,
-    mapModo: 'R', mapSel: null, mapFit: true,      // localidade: R = regionais/clusters · U = estados/cidades
-    pqTipo: 'R', pqTexto: '', pq: null, pqAberta: false,   // pesquisa
+    mapModo: 'R', mapSel: null, mapFit: true, mapMet: 'ATIV', ordPg: {},      // localidade: R = regionais/clusters · U = estados/cidades
+    pqTipo: 'R', pqTexto: '', pq: null, pqAberta: false, pqCaixa: false,   // pesquisa
   };
   let P = [];
   let ESC = null;            // recorte usado pelos cartões/gráficos que estão sendo desenhados
@@ -307,6 +307,7 @@
     return dc <= med * (1 + ATENCAO) + 1e-12 ? 'warn' : 'bad';
   }
   const STXT = { ok: 'Normal', warn: 'Em atenção', bad: 'Crítico', na: 'Sem dados' };
+  const COR_ST = { ok: '#99CC33', warn: '#FF9901', bad: '#EC357D', na: '#b9b0c6' };
   const COR = { ok: '#99CC33', warn: '#FF9901', bad: '#EC357D', na: '#e6e0ee' };
   const COR_FORTE = { ok: '#3f6b00', warn: '#a34a00', bad: '#a3003f', na: '#5b5068' };
   const COR_FUNDO = { ok: '#eef7dc', warn: '#fff1dc', bad: '#fde6ef', na: '#f0ebf5' };
@@ -664,7 +665,7 @@
     }).join('');
     const vsTxt = !prev ? '' : antTxt();
     return `<section class="card" id="cRegs"><div class="ch"><h2>${modo === 'R' ? 'Regionais' : 'Estados'} · ${esc(rotuloCurto(cur))}</h2></div>
-      <div class="ordbar"><span class="oic" role="img" aria-label="Ordenar" title="Ordenar">${IC.ord}</span><div class="seg">${ordBtn('ATIV', 'Atividades')}${ordBtn('COM', 'Com chamada')}${ordBtn('DC', 'Dependência')}</div></div>
+      <div class="ordbar"><button class="oic${S.dir > 0 ? ' inv' : ''}" data-act="inv" aria-label="Inverter a ordem (agora: ${S.dir < 0 ? 'maior primeiro' : 'menor primeiro'})" title="Inverter a ordem">${IC.ord}</button><div class="seg">${ordBtn('ATIV', 'Atividades')}${ordBtn('COM', 'Com chamada')}${ordBtn('DC', 'Dependência')}</div></div>
       <div class="rcab"><span></span><span>${S.ord === 'DC' ? 'Barra: dependência' : S.ord === 'COM' ? 'Barra: com chamada' : 'Barra: atividades'}</span><span>Dep.</span></div>
       ${fg != null ? `<div class="lfiltro"><b>Filtrado pelo mapa: ${esc(nomeDe(foco))}</b><button class="chip" data-act="mapall">Ver tudo ✕</button></div>` : ''}
       ${corpo || '<div class="hint">Sem atividades nesta data para o filtro escolhido.</div>'}
@@ -755,19 +756,28 @@
     const cur = P[S.sel], g = agg(cur), modo = S.mapModo, tf = modo === 'R' ? 'C' : 'M', cor = corDe(modo);
     MAPL.clearLayers(); MAPMK = new Map();
     const todos = Object.keys(g[tf]).map(k => ({ k, d: DIM[tf][k], v: g[tf][k] })).filter(x => x.d && x.d.lat != null && x.d.lon != null && x.v.a > 0);
-    const mx = Math.max(1, ...todos.map(x => x.v.a));     // o tamanho continua comparável com o Brasil inteiro
-    const itens = todos.filter(x => noFiltro(x, modo, tf)).sort((a, b) => b.v.a - a.v.a);
+    // o que o mapa mostra: Atividades, Com chamada ou Dependência = tamanho do círculo (cor da regional/estado);
+    // Var. dependência = cor da situação (normal, atenção, crítico) em todos, tamanho pelas atividades
+    const met = S.mapMet, prev = P[S.sel - 1];
+    const tam = x => met === 'COM' ? x.v.c : met === 'DC' ? (dcDe(x.v) || 0) : x.v.a;
+    const mx = Math.max(met === 'DC' ? .0001 : 1, ...todos.map(tam));     // o tamanho continua comparável com o Brasil inteiro
+    const itens = todos.filter(x => noFiltro(x, modo, tf)).sort((a, b) => tam(b) - tam(a) || b.v.a - a.v.a);
     for (const x of itens) {
-      const e = { t: tf, k: x.k }, c = cor(x.d.pai);
-      const r = (modo === 'R' ? 6 : 3.5) + (modo === 'R' ? 18 : 13) * Math.sqrt(x.v.a / mx);
-      const m = L.circleMarker([x.d.lat, x.d.lon], { radius: r, color: escurecer(c), weight: .8, opacity: 1, fillColor: c, fillOpacity: .78 });
+      const e = { t: tf, k: x.k }, dc = dcDe(x.v);
+      const st = met === 'VAR' ? sta(dc, medianaEm(P, S.sel, e)) : null;
+      const c = st ? COR_ST[st] : cor(x.d.pai);
+      const r = (modo === 'R' ? 3.5 : 2.2) + (modo === 'R' ? 10 : 7.5) * Math.sqrt(tam(x) / mx);
+      const m = L.circleMarker([x.d.lat, x.d.lon], { radius: r, color: escurecer(c), weight: .8, opacity: 1, fillColor: c, fillOpacity: st ? .85 : .78 });
+      m.options.situacao = st;
       m.bindPopup(() => popupDe(e, P[S.sel]), { closeButton: true, autoPan: true });
       // tocar no círculo também filtra (mapa e lista); tocar de novo no que já está filtrado volta para o grupo
       m.on('click', () => {
         if (mesmo(S.mapSel, e)) return;
         setTimeout(() => { if (MAP) MAP.closePopup(); S.mapSel = e; S.mapFit = true; manter(() => {}); }, 0);
       });
-      m.bindTooltip(`${esc(x.d.nome)} · ${pct(dcDe(x.v))}`, { direction: 'top', offset: [0, -r] });
+      const dica = met === 'ATIV' ? `${fmtInt(x.v.a)} atividades` : met === 'COM' ? `${fmtInt(x.v.c)} com chamada` : met === 'DC' ? pct(dc)
+        : `${pct(dc)} · ${STXT[st]}${prev ? ' · ' + varDCc(dc, dcDe(valor(prev, e))) + ' p.p.' : ''}`;
+      m.bindTooltip(`${esc(x.d.nome)} · ${dica}`, { direction: 'top', offset: [0, -r] });
       m.addTo(MAPL); MAPMK.set(x.k, m);
     }
     // estado escolhido (ou o estado da cidade escolhida): contorno em destaque
@@ -785,14 +795,17 @@
     return `<section class="card" id="cMapa">
       ${navBar()}
       <div class="seg modo" role="tablist" aria-label="Ver o mapa por"><button data-mapmodo="R" class="${modo === 'R' ? 'on' : ''}">Regionais › Clusters</button><button data-mapmodo="U" class="${modo === 'U' ? 'on' : ''}">Estados › Cidades</button></div>
+      <div class="mmet" role="group" aria-label="O que o mapa mostra"><span class="lbl">O mapa mostra</span><div class="seg">${[['ATIV', 'Atividades'], ['COM', 'Chamadas'], ['DC', 'Dependência'], ['VAR', 'Var. dep.']].map(([id, tx]) => `<button data-mapmet="${id}" class="${S.mapMet === id ? 'on' : ''}" aria-pressed="${S.mapMet === id}">${tx}</button>`).join('')}</div></div>
       <div class="mapwrap"><div id="mapSlot"></div><div class="mapnet" id="mapaNet" hidden>Sem internet: os nomes das cidades no fundo do mapa não aparecem. O resto funciona.</div>
         <button class="mapall" data-act="mapall" aria-label="Ver o Brasil inteiro">Ver tudo</button></div>
       <div class="mleg2" role="group" aria-label="Filtrar o mapa">${grupos.map(k => {
         const on = S.mapSel && S.mapSel.t === modo && S.mapSel.k === k, d = DIM[modo][k] || {};
         const sig = modo === 'R' ? (d.sigla || d.nome) : k, nome = d.nome || k;
-        return `<button data-mapgrupo="${esc(k)}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${esc(nome)}" title="${esc(nome)}"><i style="background:${cor(k)};box-shadow:inset 0 0 0 .8px ${escurecer(cor(k))}"></i><b>${esc(sig)}</b>${norm(sig) === norm(nome) ? '' : `<span class="nmc"><span>${esc(nome)}</span></span>`}</button>`;
+        const ck = S.mapMet === 'VAR' ? '#cdbfe0' : cor(k);
+        return `<button data-mapgrupo="${esc(k)}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${esc(nome)}" title="${esc(nome)}"><i style="background:${ck};box-shadow:inset 0 0 0 .8px ${escurecer(ck)}"></i><b>${esc(sig)}</b>${norm(sig) === norm(nome) ? '' : `<span class="nmc"><span>${esc(nome)}</span></span>`}</button>`;
       }).join('')}</div>
-      <div class="hint">Cada ${modo === 'R' ? 'cluster' : 'cidade'} é um círculo na cor ${modo === 'R' ? 'da sua regional' : 'do seu estado'}; o tamanho acompanha o número de atividades de ${esc(rotuloCurto(P[S.sel]))}. Toque numa sigla ou numa linha da lista para filtrar o mapa (toque de novo ou em Ver tudo para voltar); toque num círculo para ver os números.</div>
+      ${S.mapMet === 'VAR' ? `<div class="legst"><span><i style="background:${COR_ST.ok}"></i>Normal</span><span><i style="background:${COR_ST.warn}"></i>Em atenção</span><span><i style="background:${COR_ST.bad}"></i>Crítico</span></div>` : ''}
+      <div class="hint">Cada ${modo === 'R' ? 'cluster' : 'cidade'} é um círculo${S.mapMet === 'VAR' ? ` na cor da sua situação em ${esc(rotuloCurto(P[S.sel]))} (contra a mediana ${demais()} dele mesmo); o tamanho acompanha as atividades. Troque a data para ver a situação mudando` : ` na cor ${modo === 'R' ? 'da sua regional' : 'do seu estado'}; o tamanho acompanha ${S.mapMet === 'COM' ? 'as atividades com chamada' : S.mapMet === 'DC' ? 'a dependência' : 'o número de atividades'} de ${esc(rotuloCurto(P[S.sel]))}`}. Escolher o que mostrar também ordena a lista de baixo (a ordenação da lista continua livre). Toque numa sigla ou numa linha da lista para filtrar o mapa (toque de novo ou em Ver tudo para voltar); toque num círculo para ver os números.</div>
     </section>`;
   }
   function desenharLista() {
@@ -829,7 +842,9 @@
   function cardPesquisa() {
     const t = S.pqTipo;
     const ph = { R: 'Digite o nome da regional', C: 'Digite o nome do cluster', U: 'Digite o estado ou a sigla', M: 'Digite o nome da cidade', E: 'Digite o nome ou o código do escritório', A: 'Digite o código ou o nome do AT' }[t];
-    return `<section class="card" id="cPesq"><div class="ch"><h2>Pesquisar</h2></div>
+    // retrátil: fechada fica só o cabeçalho com a lupa à direita; aberta fica como sempre foi
+    if (!S.pqCaixa) return `<section class="card fech" id="cPesq"><button class="ch pqab" data-act="pqabre" aria-expanded="false" aria-label="Abrir a pesquisa"><h2>Pesquisar</h2><span class="lupa">${IC.lupa}</span></button></section>`;
+    return `<section class="card" id="cPesq"><button class="ch pqab" data-act="pqfecha" aria-expanded="true" aria-label="Fechar a pesquisa"><h2>Pesquisar</h2></button>
       <div class="tipos" role="tablist" aria-label="O que pesquisar">${TIPOS_PQ.map(x => `<button data-pqtipo="${x}" class="${t === x ? 'on' : ''}" aria-pressed="${t === x}">${TIPO_NOME[x]}</button>`).join('')}</div>
       <div class="busca">${IC.lupa}<input id="qBusca" type="search" inputmode="search" autocomplete="off" placeholder="${ph}" value="${esc(S.pqTexto)}" aria-label="${ph}">${S.pqTexto ? '<button class="limpa" data-act="pqlimpa" aria-label="Apagar a pesquisa">✕</button>' : ''}</div>
       <div id="resBox">${S.pqAberta ? resultados() : ''}</div>
@@ -969,8 +984,11 @@
       const st6 = d == null || tot == null ? 'na' : d <= tot ? 'ok' : d <= tot * (1 + ATENCAO) ? 'warn' : 'bad';
       card(st6, 'Frente ao total', d == null || tot == null ? '—' : `${d > tot ? '+' : d < tot ? '−' : ''}${pp(d - tot)}`, `total de todas as regionais: ${pct(tot)}`);
     }
-    return `<section class="card"><div class="ch"><h2>Análise</h2></div><div class="ans">${cards.join('')}</div>
-      <div class="hint">Calculada até ${esc(curto(P[ate]))}${S.wd >= 0 && S.per === 'DIA' ? `, só ${WDP[S.wd]}` : ''}. Verde = normal · laranja = atenção · rosa = crítico.</div></section>`;
+    const rp = p => p.tipo === 'DIA' ? `${+p.inicio.slice(8, 10)}/${MES[+p.inicio.slice(5, 7) - 1]}` : rotuloCurto(p);
+    const pIni = hist[0].p, pFim = P[ate];
+    const perTxt = pIni === pFim ? rp(pFim) : `${rp(pIni)} a ${rp(pFim)}`;
+    return `<section class="card" id="cAnal"><div class="ch"><h2>Análise</h2><span class="aper" aria-label="Período da análise: ${esc(perTxt)}">${esc(perTxt)}</span></div><div class="ans">${cards.join('')}</div>
+      <div class="hint">Período da análise: do primeiro ${u1} do arquivo até ${esc(curto(P[ate]))}, a data escolhida${S.wd >= 0 && S.per === 'DIA' ? ` (só ${WDP[S.wd]})` : ''}; tocar noutro ponto da evolução muda o fim do período. Verde = normal · laranja = atenção · rosa = crítico.</div></section>`;
   }
 
   // ---------------- desenho ----------------
@@ -1024,7 +1042,7 @@
   // ---------------- ações ----------------
   document.addEventListener('click', e => {
     if (e.target.closest('.leaflet-container')) return;           // toques dentro do mapa ficam com o Leaflet
-    const b = e.target.closest('[data-per],[data-pg],[data-wd],[data-act],[data-i],[data-t],[data-exp],[data-ord],[data-mapmodo],[data-mapgrupo],[data-pqtipo],[data-pq],#bLimpar');
+    const b = e.target.closest('[data-per],[data-pg],[data-wd],[data-act],[data-i],[data-t],[data-exp],[data-ord],[data-mapmodo],[data-mapgrupo],[data-mapmet],[data-pqtipo],[data-pq],#bLimpar');
     if (!b) {
       if (S.menu) manter(() => { S.menu = false; });
       else if (S.pqAberta && !e.target.closest('#cPesq')) manter(() => { S.pqAberta = false; });
@@ -1032,17 +1050,19 @@
     }
     const d = b.dataset;
     if (b.id === 'bLimpar') {
-      if (!b.disabled) { S.wd = -1; S.esc = null; S.mapSel = null; S.mapFit = true; S.pq = null; S.pqTexto = ''; S.pqAberta = false; reinicia(); render(true); scrollTo({ top: 0, behavior: 'smooth' }); toast('Filtros limpos: data mais recente e tudo selecionado.'); }
+      if (!b.disabled) { S.wd = -1; S.esc = null; S.mapSel = null; S.mapFit = true; S.pq = null; S.pqTexto = ''; S.pqAberta = false; S.pqCaixa = false; reinicia(); render(true); scrollTo({ top: 0, behavior: 'smooth' }); toast('Filtros limpos: data mais recente e tudo selecionado.'); }
       return;
     }
     if (!D && d.act !== 'buscar') return;
-    if (d.pg) { if (S.pg !== d.pg) { S.pg = d.pg; S.menu = false; S.pqAberta = false; render(true); scrollTo(0, 0); } return; }
+    if (d.pg) { if (S.pg !== d.pg) { S.ordPg[S.pg] = { ord: S.ord, dir: S.dir }; S.pg = d.pg; Object.assign(S, S.ordPg[d.pg] || (d.pg === 'mapa' ? { ord: S.mapMet === 'VAR' ? 'DC' : S.mapMet, dir: -1 } : { ord: 'ATIV', dir: -1 })); S.menu = false; S.pqAberta = false; render(true); scrollTo(0, 0); } return; }
     if (d.per) { if (S.per !== d.per) { S.per = d.per; S.wd = -1; reinicia(); render(true); } return; }
     if (d.wd != null) { const w = +d.wd; S.menu = false; if (w !== S.wd) { S.wd = w; reinicia(); render(true); } else manter(() => {}); return; }
     if (d.act === 'menu') { manter(() => { S.menu = !S.menu; }); return; }
     if (S.menu) S.menu = false;   // qualquer outro toque fecha o menu
     if (d.i != null) { manter(() => { S.sel = +d.i; }); return; }
     if (d.exp != null) { manter(() => { if (S.abertas.has(d.exp)) S.abertas.delete(d.exp); else S.abertas.add(d.exp); }); return; }
+    if (d.act === 'inv') { manter(() => { S.dir = -S.dir; }); return; }
+    if (d.mapmet) { if (S.mapMet !== d.mapmet) manter(() => { S.mapMet = d.mapmet; S.ord = d.mapmet === 'VAR' ? 'DC' : d.mapmet; S.dir = -1; }); return; }
     if (d.ord) { manter(() => { if (S.ord === d.ord) S.dir = -S.dir; else { S.ord = d.ord; S.dir = -1; } }); return; }
     if (d.t) {
       const e2 = { t: d.t, k: d.k };
@@ -1053,13 +1073,15 @@
     }
     if (d.mapmodo) { if (S.mapModo !== d.mapmodo) manter(() => { S.mapModo = d.mapmodo; S.mapSel = null; S.mapFit = true; }); return; }
     if (d.mapgrupo != null) { const e2 = { t: S.mapModo, k: d.mapgrupo }; if (MAP) MAP.closePopup(); manter(() => { S.mapSel = mesmo(S.mapSel, e2) ? null : e2; S.mapFit = true; S.mapAnima = true; }); return; }
-    if (d.pqtipo) { if (S.pqTipo !== d.pqtipo) { manter(() => { S.pqTipo = d.pqtipo; S.pqTexto = ''; S.pqAberta = true; }); focarBusca(); } return; }
-    if (d.pq != null) { S.pq = { t: S.pqTipo, k: d.pq }; S.pqTexto = DIM[S.pqTipo][d.pq].nome; S.pqAberta = false; render(true); return; }
+    if (d.pqtipo) { if (S.pqTipo !== d.pqtipo) { manter(() => { S.pqTipo = d.pqtipo; S.pqTexto = ''; S.pqAberta = true; S.pqCaixa = true; }); focarBusca(); } return; }
+    if (d.pq != null) { S.pq = { t: S.pqTipo, k: d.pq }; S.pqTexto = DIM[S.pqTipo][d.pq].nome; S.pqAberta = false; S.pqCaixa = false; render(true); return; }
+    if (d.act === 'pqabre') { manter(() => { S.pqCaixa = true; S.pqAberta = !!S.pqTexto && !S.pq; }); focarBusca(); return; }
+    if (d.act === 'pqfecha') { manter(() => { S.pqCaixa = false; S.pqAberta = false; }); return; }
     if (d.act === 'cal') { abrirCal(); return; }
     if (d.act === 'prev' && S.sel > 0) { manter(() => { S.sel--; }); return; }
     if (d.act === 'next' && S.sel < P.length - 1) { manter(() => { S.sel++; }); return; }
     if (d.act === 'semesc') { manter(() => { S.esc = null; }); return; }
-    if (d.act === 'pqfora') { manter(() => { S.pq = null; S.pqTexto = ''; S.pqAberta = true; }); focarBusca(); return; }
+    if (d.act === 'pqfora') { manter(() => { S.pq = null; S.pqTexto = ''; S.pqAberta = true; S.pqCaixa = true; }); focarBusca(); return; }
     if (d.act === 'pqlimpa') { manter(() => { S.pqTexto = ''; S.pqAberta = true; }); focarBusca(); return; }
     if (d.act === 'mapall') { manter(() => { S.mapSel = null; S.mapFit = true; }); if (MAP) { MAP.closePopup(); desenharMapa(); } return; }
     if (d.act === 'faixa') { manter(() => { S.faixa = !S.faixa; }); return; }
