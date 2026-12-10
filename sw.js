@@ -1,7 +1,7 @@
 /* Dependência de Campo — service worker */
-const VERSION = '2.2.1';
+const VERSION = '3.0.0';
 const CACHE = 'dc-painel-v' + VERSION;
-const CORE = ['./', 'index.html', 'app.js?v=' + VERSION, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CORE = ['./', 'index.html', 'app.js?v=' + VERSION, 'leaflet.js?v=1.9.4', 'leaflet.css?v=1.9.4', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 // instala mesmo se algum arquivo faltar (um arquivo ausente não pode travar a atualização do app)
 self.addEventListener('install', e => {
@@ -13,9 +13,9 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-// rede primeiro, sempre conferindo com o servidor (nunca usa arquivo velho do cache do navegador);
-// sem rede, usa a última cópia. O data.txt não passa por aqui: a cópia offline dele é a última versão
-// VÁLIDA, salva pelo app no IndexedDB.
+// rede primeiro, sempre conferindo com o servidor; sem rede, usa a última cópia.
+// O data.txt não passa por aqui: a cópia offline dele é a última versão VÁLIDA, salva pelo app no IndexedDB.
+// As imagens do mapa (de outro endereço) também não passam: o mapa de fundo precisa de internet.
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;

@@ -9,6 +9,7 @@
 <title>Dependência de Campo</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="leaflet.css?v=1.9.4">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{
@@ -39,7 +40,7 @@ h1 small{font-size:10px;font-weight:700;letter-spacing:.6px;background:rgba(255,
 .seg button{flex:1;text-align:center;font-size:13px;font-weight:650;color:var(--p700);padding:6px 0;border-radius:9px;white-space:nowrap;transition:background .2s,color .2s}
 .seg button.on{background:var(--p700);color:#fff}
 .seg button:disabled{opacity:.4;cursor:default}
-main{padding:12px 12px calc(40px + var(--safe-b))}
+main{padding:12px 12px calc(92px + var(--safe-b))}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-bottom:12px}
 .anima .card{animation:surge .35s ease-out both}
 .anima .card:nth-child(3){animation-delay:.05s} .anima .card:nth-child(4){animation-delay:.1s}
@@ -156,7 +157,7 @@ tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--p700)}
 .btn{display:block;width:100%;background:var(--p700);color:#fff;border-radius:12px;padding:10px 14px;font-weight:700;font-size:14px;text-align:center;margin-top:8px}
 .btn.sec{background:var(--p50);color:var(--p700);border:1px solid var(--p100)}
 .vazio{text-align:center;padding:26px 8px;color:var(--ink2)}
-.toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%) translateY(10px);background:var(--p900);color:#fff;font-size:13px;padding:10px 14px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%) translateY(10px);background:var(--p900);color:#fff;font-size:13px;padding:10px 14px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
 /* comparar o mesmo dia da semana (modo Dia) */
 .wdf{display:flex;gap:5px;align-items:center;margin:0 0 12px}
@@ -206,6 +207,58 @@ button.cd.on{background:var(--p700);color:#fff}
 .ordbar .seg button{padding:6px 6px;font-size:13px}
 .bstrip .det .lin small.sm{display:block;font-size:11px;color:var(--ink3);font-weight:500}
 td small.ate2{display:block;line-height:1.1}
+/* menu de baixo: Painel · Localidade · Pesquisa */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:15;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:6px 10px calc(6px + var(--safe-b))}
+.bnav .wrap{display:flex;gap:6px}
+.bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 4px;border-radius:12px;color:var(--ink3);font-size:11.5px;font-weight:700}
+.bnav button svg{width:23px;height:23px}
+.bnav button.on{color:var(--p700);background:var(--p50)}
+/* localidade (mapa) */
+.seg.modo{margin:0 0 10px}
+.mapwrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--p100);background:#f3eff8}
+.mapa{height:380px;width:100%;background:#f3eff8}
+.mapa .leaflet-tile-pane{filter:sepia(.22) hue-rotate(222deg) saturate(.85) brightness(1.03)}
+.mapa .leaflet-overlay-pane img{filter:sepia(.3) hue-rotate(222deg) saturate(1.2) opacity(.85)}
+.leaflet-container{font:inherit}
+.leaflet-control-attribution{font-size:10px!important;line-height:1.4}
+.leaflet-control-zoom a{color:var(--p700)!important}
+.leaflet-tooltip{font-size:12px;font-weight:650;color:var(--ink);border-radius:8px;border-color:var(--p200)}
+.leaflet-popup-content-wrapper{border-radius:14px;box-shadow:0 10px 26px rgba(58,22,88,.22)}
+.leaflet-popup-content{margin:10px 12px}
+.pop small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--p500)}
+.pop b{display:block;font-size:15px;color:var(--p900);margin:1px 0 5px}
+.pop .pl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink2)}
+.pop .pl .pill{font-size:13px}
+.pop .pn{font-size:12px;color:var(--ink2);margin-top:5px;font-variant-numeric:tabular-nums}
+.pop .pd{font-size:11px;color:var(--ink3);margin-top:2px}
+.mapnet{position:absolute;left:8px;right:8px;top:8px;z-index:500;background:var(--warnbg);color:var(--warn);font-size:12px;font-weight:650;border-radius:10px;padding:6px 10px}
+.mapall{position:absolute;right:8px;bottom:22px;z-index:500;background:#fff;border:1px solid var(--p200);color:var(--p700);border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700;box-shadow:0 2px 6px rgba(58,22,88,.15)}
+.mleg2{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mleg2 button{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;color:var(--ink2);border:1px solid var(--line);border-radius:99px;padding:4px 9px 4px 7px;background:#fff}
+.mleg2 button i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.mleg2 button.on{border-color:var(--p700);color:var(--p700);background:var(--p50)}
+.rw .nm .pt{flex:none;width:9px;height:9px;border-radius:50%;align-self:center}
+/* pesquisa */
+.tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.tipos button{border:1px solid var(--p100);background:var(--p50);color:var(--p700);border-radius:10px;padding:8px 4px;font-weight:700;font-size:13px}
+.tipos button.on{background:var(--p700);border-color:var(--p700);color:#fff}
+.busca{display:flex;align-items:center;gap:8px;border:1.5px solid var(--p300);border-radius:12px;padding:0 6px 0 11px;background:#fff}
+.busca:focus-within{border-color:var(--p700);box-shadow:0 0 0 3px rgba(100,42,144,.12)}
+.busca .lp{width:18px;height:18px;color:var(--p500);flex:none}
+.busca input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;padding:11px 0;color:var(--ink)}
+.busca input::-webkit-search-cancel-button{display:none}
+.busca .limpa{flex:none;width:28px;height:28px;border-radius:50%;background:var(--p50);color:var(--p700);font-weight:800}
+.res{margin-top:8px;border:1px solid var(--line);border-radius:12px;max-height:360px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.res button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 12px;border-top:1px solid var(--line)}
+.res button:first-child{border-top:0}
+.res button:active,.res button:hover{background:var(--p50)}
+.res .rn{flex:1;min-width:0}
+.res .rn b{display:block;font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .rn small{display:block;font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .rv{text-align:right;font-size:13px;font-weight:700}
+.res .rv small{display:block;font-size:11px;color:var(--ink3);font-weight:600}
+.res.vazio2{padding:14px;color:var(--ink2);font-size:13px;text-align:center}
+.mais2{padding:8px 12px;font-size:12px;color:var(--ink3);border-top:1px solid var(--line);text-align:center}
 </style></head>
 <body>
 <header><div class="wrap"><div class="hrow">
@@ -214,6 +267,11 @@ td small.ate2{display:block;line-height:1.1}
 </div></div></header>
 <div class="sub"><div class="wrap"><div class="seg" id="segPer"><button data-per="DIA">Dia</button><button data-per="SEMANA">Semana</button><button data-per="MES">Mês</button></div></div></div>
 <main class="wrap" id="main"><div class="card vazio">Carregando os dados…</div></main>
+<nav class="bnav" id="nav" aria-label="Páginas"><div class="wrap">
+  <button data-pg="painel" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Painel</span></button>
+  <button data-pg="mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.6"/></svg><span>Localidade</span></button>
+  <button data-pg="pesq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg><span>Pesquisa</span></button>
+</div></nav>
 <div class="toast" id="toast"></div>
 <script>
 /* Proteção: se o app não iniciar (arquivo antigo em cache, erro, falta de arquivo), mostra como recarregar em vez de ficar parado em "Carregando…" */
@@ -235,5 +293,6 @@ td small.ate2{display:block;line-height:1.1}
   setTimeout(function () { aviso('Demorou demais para abrir. Normalmente é uma versão antiga do app guardada no aparelho.'); }, 20000);
 })();
 </script>
-<script src="app.js?v=2.2.1"></script>
+<script src="leaflet.js?v=1.9.4"></script>
+<script src="app.js?v=3.0.0"></script>
 </body></html>
