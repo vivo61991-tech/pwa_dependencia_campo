@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v3.6.2)
+# Painel - Dependência de Campo (v3.7.0)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -90,3 +90,9 @@ O período (Dia, Semana ou Mês, a data escolhida e o filtro "Só segundas…") 
 Todos os arquivos ficam soltos na raiz do repositório, sem pastas, para o "Upload files" do GitHub funcionar direto: `index.html`, `app.js`, `sw.js`, `manifest.webmanifest`, `leaflet.js`, `leaflet.css`, `municipios.js`, `mapa-base.js`, `icon-192.png`, `icon-512.png`, `LEIAME.md` e o `data.txt`.
 
 Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o botão **Recarregar o app**. Ele limpa a versão antiga guardada no aparelho, mas não apaga os dados.
+
+## Novidades da 3.7.0
+- Pesquisa: os valores dos cartões de análise ficam na cor da situação (verde, laranja ou rosa), mais escura que o título.
+- Pesquisa: os textos explicativos ficam atrás do ícone **i** (bolinha roxa) ao lado do título; tocar abre, tocar de novo fecha.
+- Pesquisa: a Evolução tem a cápsula **7 · 15 · 30 · 60 dias** (começa em 60). Se a data escolhida ficar antes da janela, a janela anda até ela.
+- Localidade: com uma regional ou estado filtrado, a linha roxa da esquerda vai da regional/estado até o último cluster/cidade, como um bloco só. O Painel fica como estava.
