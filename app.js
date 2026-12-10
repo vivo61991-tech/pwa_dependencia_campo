@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.9.0';
+  const APP_VERSION = '3.9.1';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -1078,6 +1078,41 @@
       ${explica('an', `Período da análise: do primeiro ${u1} do arquivo até ${esc(curto(P[ate]))}, a data escolhida${S.wd >= 0 && S.per === 'DIA' ? ` (só ${WDP[S.wd]})` : ''}; tocar noutro ponto da evolução muda o fim do período. Verde = normal · laranja = atenção · rosa = crítico.`)}</section>`;
   }
 
+  // ---------------- troca de página e botão voltar do Android ----------------
+  const pgPilha = [];
+  function irPara(pg, voltando) {
+    if (S.pg === pg) return;
+    if (!voltando) { pgPilha.push(S.pg); if (pgPilha.length > 20) pgPilha.shift(); }
+    if (pg !== 'mapa') MAPON = false;
+    S.ordPg[S.pg] = { ord: S.ord, dir: S.dir }; S.pg = pg;
+    Object.assign(S, S.ordPg[pg] || (pg === 'mapa' ? { ord: S.mapMet === 'VAR' ? 'DC' : S.mapMet, dir: -1 } : { ord: 'ATIV', dir: -1 }));
+    S.menu = false; S.pqAberta = false; render(true); scrollTo(0, 0);
+  }
+  // o voltar fecha o que estiver aberto, depois volta de página; no Painel avisa e só sai no segundo toque
+  let guarda = false, saidaT = null;
+  function armaVoltar() { if (guarda) return; try { history.pushState({ dc: Date.now() }, ''); guarda = true; } catch (e) {} }
+  function voltarUmPasso() {
+    const sh = document.querySelector('#anBg, #calBg');
+    if (sh) { sh.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true; }
+    if (S.menu) { manter(() => { S.menu = false; }); return true; }
+    if (S.pg === 'mapa' && MAPON) { travaMapa(false); return true; }
+    if (S.pg === 'mapa' && MAP && MAP._popup && MAP.hasLayer(MAP._popup)) { MAP.closePopup(); return true; }
+    if (S.pg === 'pesq' && S.pqCaixa) { manter(() => { S.pqCaixa = false; S.pqAberta = false; }); return true; }
+    while (pgPilha.length && pgPilha[pgPilha.length - 1] === S.pg) pgPilha.pop();
+    if (pgPilha.length) { irPara(pgPilha.pop(), true); return true; }
+    if (S.pg !== 'painel') { irPara('painel', true); return true; }
+    return false;
+  }
+  window.addEventListener('popstate', () => {
+    guarda = false;
+    clearTimeout(saidaT); saidaT = null;
+    if (voltarUmPasso()) { armaVoltar(); return; }
+    toast('Toque em voltar de novo para sair');
+    saidaT = setTimeout(() => { saidaT = null; armaVoltar(); }, 2500);
+  });
+  // a entrada de histórico precisa nascer de um toque da pessoa (o Chrome ignora as criadas sozinhas)
+  document.addEventListener('pointerdown', () => { if (guarda) return; clearTimeout(saidaT); saidaT = null; armaVoltar(); }, true);
+
   // ---------------- pop-up dos cartões de análise: gráfico + explicação ----------------
   let AN = null;
   // gráfico de linha (ou barras) da Dependência: pts = [{p, i, dc}], destaque = índices com rótulo
@@ -1265,7 +1300,7 @@
       return;
     }
     if (!D && d.act !== 'buscar') return;
-    if (d.pg) { if (S.pg !== d.pg) { if (d.pg !== 'mapa') MAPON = false; S.ordPg[S.pg] = { ord: S.ord, dir: S.dir }; S.pg = d.pg; Object.assign(S, S.ordPg[d.pg] || (d.pg === 'mapa' ? { ord: S.mapMet === 'VAR' ? 'DC' : S.mapMet, dir: -1 } : { ord: 'ATIV', dir: -1 })); S.menu = false; S.pqAberta = false; render(true); scrollTo(0, 0); } return; }
+    if (d.pg) { irPara(d.pg); return; }
     if (d.per) { if (S.per !== d.per) { S.per = d.per; S.wd = -1; reinicia(); render(true); } return; }
     if (d.wd != null) { const w = +d.wd; S.menu = false; if (w !== S.wd) { S.wd = w; reinicia(); render(true); } else manter(() => {}); return; }
     if (d.act === 'menu') { manter(() => { S.menu = !S.menu; }); return; }

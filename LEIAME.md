@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v3.9.0)
+# Painel - Dependência de Campo (v3.9.1)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -91,19 +91,19 @@ Todos os arquivos ficam soltos na raiz do repositório, sem pastas, para o "Uplo
 
 Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o botão **Recarregar o app**. Ele limpa a versão antiga guardada no aparelho, mas não apaga os dados.
 
-## Novidades da 3.9.0
+## Novidades da 3.9.1
 - Pesquisa: os valores dos cartões de análise ficam na cor da situação (verde, laranja ou rosa), mais escura que o título.
 - Em todas as páginas, os textos explicativos ficam atrás do ícone **i** (bolinha roxa), no mesmo lugar onde o texto ficava (embaixo do gráfico, da lista ou do mapa). Tocar abre o texto ali do lado do i; tocar de novo fecha.
 - Pesquisa: a Evolução tem a cápsula **7 · 15 · 30 · 60 dias** (começa em 60). Se a data escolhida ficar antes da janela, a janela anda até ela.
 - Localidade: com uma regional ou estado filtrado, a linha roxa da esquerda vai da regional/estado até o último cluster/cidade, como um bloco só. O Painel fica como estava.
 - Ícone novo: o desenho de sempre com a bolinha laranja de % na quina da última barra. Arquivos: icon-192.png, icon-512.png e icon-maskable-512.png (versão para o Android redondo).
 
-## Novidades da 3.9.0
+## Novidades da 3.9.1
 - Localidade, no celular: arrastar o dedo em cima do mapa rola a página normalmente. Para mexer no mapa (arrastar e dar zoom com dois dedos), segure o dedo nele por meio segundo. Ao pôr o dedo aparece a cápsula laranja "Segure para ativar o mapa"; ao ativar, ela fica verde ("Mapa ativo · toque fora para sair"), a borda do mapa fica roxa e a cápsula some sozinha. Segurar o dedo não seleciona texto. Tocar fora do mapa (ou trocar de página) desativa e a página volta a rolar.
 - O toque de segurar não filtra o círculo que estava embaixo do dedo. Tocar rápido num círculo, nos botões + e − ou em "Ver tudo" funciona com o mapa travado ou ativo.
 - No computador nada muda: o mapa continua livre para o mouse.
 
-## Novidades da 3.9.0
+## Novidades da 3.9.1
 - Pesquisa › Análise: cada cartão agora é tocável (tem a setinha › à direita) e abre um pop-up com gráfico e explicação:
   - **Maior pico / Menor dependência:** a série inteira com a mediana, o ponto destacado, as atividades e chamadas daquele dia e a distância da mediana.
   - **Tendência:** os últimos 7 períodos com a reta de tendência (laranja tracejada) e quanto ela sobe ou cai por dia.
@@ -112,4 +112,8 @@ Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o bo
   - **Regional/Cluster/Cidade mais crítica:** barras dos maiores, com a mediana própria de cada um e a linha do total; botão para pesquisar o mais crítico.
   - **Frente ao total:** a linha do item escolhido contra a linha do total.
   - Cada pop-up traz a regra de classificação. Fecha no ✕, tocando fora ou com Esc.
+
+## Novidades da 3.9.1
+- Botão voltar do Android (e do navegador) não fecha mais o app de cara. Ele fecha primeiro o que estiver aberto, nesta ordem: pop-up da Análise ou calendário, menu "Só segundas…", mapa ativo, balão do mapa, caixa de pesquisa. Depois volta para a página anterior (Pesquisa → Localidade → Painel).
+- No Painel, sem nada aberto, o primeiro voltar mostra "Toque em voltar de novo para sair"; um segundo voltar em até 2,5 s fecha o app.
 
