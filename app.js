@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.0.0';
+  const APP_VERSION = '3.1.0';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -41,6 +41,7 @@
     cal: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     ord: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/></svg>',
     lupa: '<svg class="lp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>',
+    info: '<svg class="ii" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg>',
     upA: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   };
   let tt;
@@ -193,7 +194,7 @@
     per: 'DIA', wd: -1, sel: null, fim: null, alvo: null, menu: false,   // período: o MESMO nas 3 páginas
     esc: null,                                     // filtro do painel: { t: 'R' | 'C', k }
     abertas: new Set(), ord: 'ATIV', dir: -1, todos: false, faixa: false,
-    mapModo: 'R', mapSel: null, mapFit: true,      // localidade: R = regionais/clusters · U = estados/cidades
+    mapModo: 'R', mapSel: null, mapFit: true, geoAv: false,      // localidade: R = regionais/clusters · U = estados/cidades
     pqTipo: 'R', pqTexto: '', pq: null, pqAberta: false,   // pesquisa
   };
   let P = [];
@@ -224,9 +225,18 @@
     if (!e) return p;
     return agg(p)[e.t][e.k] || zero;
   }
+  // ---------------- posição no mapa: conferida antes de usar ----------------
+  // Caixa (lat mín, lat máx, lon mín, lon máx) de cada UF, com folga: uma cidade fora da caixa do seu estado
+  // está com a posição errada na base.
+  const CAIXA_UF = { AC: [-11.15, -7.1, -74, -66.6], AL: [-10.5, -8.8, -38.25, -35.15], AP: [-1.25, 4.45, -54.9, -49.85], AM: [-9.85, 2.25, -73.8, -56.1], BA: [-18.35, -8.5, -46.65, -37.3], CE: [-7.9, -2.75, -41.45, -37.25], DF: [-16.05, -15.5, -48.3, -47.3], ES: [-21.3, -17.9, -41.9, -39.65], GO: [-19.5, -12.4, -53.25, -45.9], MA: [-10.3, -1, -48.8, -41.8], MT: [-18.05, -7.35, -61.65, -50.2], MS: [-24.1, -17.15, -58.2, -50.9], MG: [-22.95, -14.2, -51.05, -39.85], PA: [-9.85, 2.6, -58.9, -46.05], PB: [-8.3, -6, -38.8, -34.8], PR: [-26.75, -22.5, -54.65, -48], PE: [-9.5, -7.25, -41.4, -34.8], PI: [-10.95, -2.7, -45.95, -40.35], RJ: [-23.4, -20.75, -44.9, -40.95], RN: [-6.99, -4.8, -38.6, -34.95], RS: [-33.75, -27.05, -57.65, -49.7], RO: [-13.7, -7.95, -66.85, -59.75], RR: [-1.6, 5.3, -64.85, -58.85], SC: [-29.4, -25.95, -53.85, -48.3], SP: [-25.35, -19.75, -53.15, -44.15], SE: [-11.6, -9.5, -38.25, -36.4], TO: [-13.5, -5.15, -50.75, -45.7] };
+  const naUF = (uf, lat, lon) => { const b = CAIXA_UF[uf]; return !!b && lat != null && lon != null && lat >= b[0] - .35 && lat <= b[1] + .35 && lon >= b[2] - .35 && lon <= b[3] + .35; };
+  const normMun = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’`´]/g, '').replace(/[-\s]+/g, ' ').trim();
+  const distKm = (a, b, c, d) => { const R = 6371, t = Math.PI / 180, x = Math.sin((c - a) * t / 2) ** 2 + Math.cos(a * t) * Math.cos(c * t) * Math.sin((d - b) * t / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
   // nomes, "pai" e coordenadas de cada recorte (tirados dos locais do arquivo)
   function montarDim() {
     const X = { R: {}, C: {}, U: {}, M: {}, E: {}, A: {} };
+    const IBGE = window.MUNICIPIOS_IBGE || {};
+    const geo = { corrigidas: [], semPosicao: [], clustersCorrigidos: [] };
     const pega = (o, k, f) => o[k] || (o[k] = f());
     const media = (o, lat, lon) => { if (lat != null && lon != null) { o.sLat += lat; o.sLon += lon; o.n++; } };
     for (const L of D.locs) {
@@ -235,15 +245,39 @@
       const c = pega(X.C, reg + SEP + cl, () => ({ nome: cl, pai: reg, paiNome: nomeReg(reg), lat: L[10], lon: L[11], sLat: 0, sLon: 0, n: 0 }));
       if (c.lat == null && L[10] != null) { c.lat = L[10]; c.lon = L[11]; }
       pega(X.U, uf, () => ({ nome: uf === SEM_REGIONAL ? uf : (L[5] || uf), sigla: uf, lat: L[12], lon: L[13] }));
-      const m = pega(X.M, uf + SEP + cid, () => ({ nome: cid, pai: uf, paiNome: uf, lat: L[14], lon: L[15] }));
-      if (m.lat == null && L[14] != null) { m.lat = L[14]; m.lon = L[15]; }
-      media(c, L[14], L[15]);
+      const m = pega(X.M, uf + SEP + cid, () => ({ nome: cid, pai: uf, paiNome: uf, latArq: L[14], lonArq: L[15] }));
+      if (m.latArq == null && L[14] != null) { m.latArq = L[14]; m.lonArq = L[15]; }
+      (c.cids || (c.cids = new Set())).add(uf + SEP + cid);
       if (L[1]) pega(X.A, L[0] + SEP + L[1], () => ({ nome: L[9] ? `${L[1]} · ${L[9]}` : L[1], cod: L[1], paiNome: [cid !== SEM_REGIONAL ? cid : '', L[8] ? 'Escritório ' + L[8] : ''].filter(Boolean).join(' · '), lat: L[14], lon: L[15] }));
       const ek = L[7] || L[8];
       if (ek) pega(X.E, ek, () => ({ nome: L[8] || ek, cod: L[7], paiNome: [cid !== SEM_REGIONAL ? cid : '', uf !== SEM_REGIONAL ? uf : ''].filter(Boolean).join(' · ') }));
     }
-    // cluster sem coordenada própria: usa o centro das suas cidades
-    for (const c of Object.values(X.C)) if (c.lat == null && c.n) { c.lat = c.sLat / c.n; c.lon = c.sLon / c.n; }
+    // cidade: posição oficial (IBGE) quando o nome bate; senão a do arquivo, se cair dentro do próprio estado
+    for (const [k, m] of Object.entries(X.M)) {
+      if (m.pai === SEM_REGIONAL || m.nome === SEM_REGIONAL) continue;
+      const of = (IBGE[m.pai] || {})[normMun(m.nome)];
+      const arqOk = naUF(m.pai, m.latArq, m.lonArq);
+      if (of) {
+        m.lat = of[0]; m.lon = of[1]; m.origem = 'IBGE';
+        if (m.latArq == null || !arqOk || distKm(m.latArq, m.lonArq, of[0], of[1]) > 30) geo.corrigidas.push({ k, uf: m.pai, nome: m.nome, latArq: m.latArq, lonArq: m.lonArq, lat: of[0], lon: of[1] });
+      } else if (arqOk) { m.lat = m.latArq; m.lon = m.lonArq; m.origem = 'arquivo'; }
+      else { m.lat = m.lon = null; geo.semPosicao.push({ k, uf: m.pai, nome: m.nome, latArq: m.latArq, lonArq: m.lonArq }); }
+    }
+    // cluster: posição do arquivo se cair num dos estados das suas cidades; senão, o centro das suas cidades
+    for (const [k, c] of Object.entries(X.C)) {
+      const cids = [...(c.cids || [])].map(x => X.M[x]).filter(Boolean);
+      const ufs = new Set(cids.map(x => x.pai));
+      const ok = c.lat != null && [...ufs].some(u => naUF(u, c.lat, c.lon));
+      const comPos = cids.filter(x => x.lat != null);
+      if (!ok) {
+        const ant = [c.lat, c.lon];
+        if (comPos.length) { c.lat = comPos.reduce((s, x) => s + x.lat, 0) / comPos.length; c.lon = comPos.reduce((s, x) => s + x.lon, 0) / comPos.length; }
+        else { c.lat = c.lon = null; }
+        if (c.nome !== SEM_REGIONAL) geo.clustersCorrigidos.push({ k, nome: c.nome, reg: c.paiNome, latArq: ant[0], lonArq: ant[1], lat: c.lat, lon: c.lon });
+      }
+      delete c.cids;
+    }
+    X.geo = geo;
     return X;
   }
   const nomeDe = e => (DIM[e.t][e.k] || {}).nome || e.k;
@@ -649,7 +683,20 @@
 
   // ---------------- página Localidade (mapa) ----------------
   const PALETA = ['#642A90', '#EC357D', '#FF9901', '#5f8a12', '#0164C9', '#00A3A3', '#B5179E', '#8a5a00', '#3949AB', '#C2185B', '#00897B', '#E65100', '#6D4C41'];
+  // estados que fazem divisa: na visão por estado, dois vizinhos nunca ficam com a mesma cor
+  const DIVISA = { AC: 'AM RO', AL: 'PE SE BA', AP: 'PA', AM: 'AC RO MT PA RR', BA: 'SE AL PE PI TO GO MG ES', CE: 'RN PB PE PI', DF: 'GO MG', ES: 'BA MG RJ', GO: 'DF MG BA TO MT MS', MA: 'PI TO PA', MT: 'RO AM PA TO GO MS', MS: 'MT GO MG SP PR', MG: 'BA ES RJ SP MS GO DF', PA: 'AP RR AM MT TO MA', PB: 'RN CE PE', PR: 'SP MS SC', PE: 'PB CE PI BA AL', PI: 'MA CE PE BA TO', RJ: 'ES MG SP', RN: 'CE PB', RS: 'SC', RO: 'AC AM MT', RR: 'AM PA', SC: 'PR RS', SP: 'MG RJ PR MS', SE: 'AL BA', TO: 'MA PI BA GO MT PA' };
+  const PAL_UF = ['#642A90', '#EC357D', '#FF9901', '#5f8a12', '#0164C9', '#00A3A3', '#8a5a00', '#B5179E'];
+  let COR_UF = null;
+  function coresUF() {
+    if (COR_UF) return COR_UF;
+    const viz = u => (DIVISA[u] || '').split(' ').filter(Boolean);
+    const ufs = Object.keys(DIVISA).sort((a, b) => viz(b).length - viz(a).length || a.localeCompare(b));
+    const m = new Map();
+    for (const u of ufs) { const usadas = new Set(viz(u).map(v => m.get(v))); m.set(u, PAL_UF.find(c => !usadas.has(c)) || PAL_UF[0]); }
+    return (COR_UF = m);
+  }
   const corDe = modo => {
+    if (modo === 'U') { const m = coresUF(); return k => m.get(k) || '#9a90a8'; }
     const chaves = Object.keys(DIM[modo]).filter(k => k !== SEM_REGIONAL).sort((a, b) => a.localeCompare(b, 'pt-BR'));
     const m = new Map(chaves.map((k, i) => [k, PALETA[i % PALETA.length]]));
     return k => m.get(k) || '#9a90a8';
@@ -714,8 +761,23 @@
       <div class="mapwrap"><div id="mapSlot"></div><div class="mapnet" id="mapaNet" hidden>O mapa de fundo precisa de internet. Os pontos continuam aparecendo.</div>
         <button class="mapall" data-act="mapall" aria-label="Ver o Brasil inteiro">Ver tudo</button></div>
       <div class="mleg2">${grupos.map(k => `<button data-mapgrupo="${esc(k)}"${S.mapSel && S.mapSel.t === modo && S.mapSel.k === k ? ' class="on"' : ''}><i style="background:${cor(k)}"></i>${esc(modo === 'R' ? DIM.R[k].nome : k)}</button>`).join('')}</div>
+      ${avisoGeo(modo)}
       <div class="hint">Cada ${modo === 'R' ? 'cluster' : 'cidade'} é um círculo na cor ${modo === 'R' ? 'da sua regional' : 'do seu estado'}; o tamanho acompanha o número de atividades de ${esc(rotuloCurto(P[S.sel]))}. Toque num círculo, numa cor ou numa linha da lista para ver os números.${semCoord ? ` ${semCoord} ${modo === 'R' ? 'cluster(s)' : 'cidade(s)'} sem coordenada no arquivo ficam só na lista.` : ''}</div>
     </section>`;
+  }
+  // aviso das posições corrigidas (a base veio com cidades no lugar errado)
+  function avisoGeo(modo) {
+    const g = DIM.geo, nC = g.corrigidas.length, nS = g.semPosicao.length, nK = g.clustersCorrigidos.length;
+    if (!nC && !nS && !nK) return '';
+    const itens = modo === 'U'
+      ? [...[...g.corrigidas].sort((a, b) => a.uf.localeCompare(b.uf) || a.nome.localeCompare(b.nome, 'pt-BR')).map(x => `<li><b>${esc(x.nome)} (${esc(x.uf)})</b> — corrigida pela posição oficial</li>`), ...g.semPosicao.map(x => `<li><b>${esc(x.nome)} (${esc(x.uf)})</b> — sem posição confiável: fica só na lista</li>`)]
+      : g.clustersCorrigidos.map(x => `<li><b>${esc(x.nome)}</b> (${esc(x.reg)}) — posição da base fora do seu estado; usado o centro das suas cidades</li>`);
+    const resumo = modo === 'U'
+      ? `${nC} cidade(s) com a posição errada na base foram corrigidas${nS ? ` · ${nS} sem posição confiável` : ''}`
+      : nK ? `${nK} cluster(s) com a posição errada na base foram corrigidos` : '';
+    if (!resumo) return '';
+    return `<div class="geoav"><button data-act="geoav" aria-expanded="${S.geoAv}">${IC.info}<span>${resumo}</span>${IC.dd}</button>
+      ${S.geoAv ? `<div class="geodet"><p>A base (ANALYT_REGIONAIS) traz essas posições em outro lugar do Brasil. O app usa a posição oficial dos municípios (IBGE) quando o nome da cidade bate; quando não acha (ex.: regiões administrativas do DF), só usa a posição da base se ela cair dentro do próprio estado.</p><ul>${itens.join('')}</ul></div>` : ''}</div>`;
   }
   function desenharLista() {
     const el = document.getElementById('cRegs'); if (!el) return;
@@ -850,6 +912,7 @@
     if (d.act === 'pqlimpa') { manter(() => { S.pqTexto = ''; S.pqAberta = true; }); focarBusca(); return; }
     if (d.act === 'mapall') { manter(() => { S.mapSel = null; S.mapFit = true; }); if (MAP) { MAP.closePopup(); desenharMapa(); } return; }
     if (d.act === 'faixa') { manter(() => { S.faixa = !S.faixa; }); return; }
+    if (d.act === 'geoav') { manter(() => { S.geoAv = !S.geoAv; }); return; }
     if (d.act === 'buscar') { buscar(); return; }
     if (d.act === 'todos') { manter(() => { S.todos = !S.todos; }); return; }
   });
@@ -889,7 +952,7 @@
   }, { passive: true });
 
   // exposto só para os testes automáticos
-  window.DCPainel = { versao: APP_VERSION, processar, mediana, sta, estado: () => ({ D, S, P, DIM }), agg: p => agg(p), mapa: () => MAP, marcadores: () => MAPMK };
+  window.DCPainel = { versao: APP_VERSION, processar, mediana, sta, estado: () => ({ D, S, P, DIM }), coresUF: () => coresUF(), agg: p => agg(p), mapa: () => MAP, marcadores: () => MAPMK };
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   iniciar();

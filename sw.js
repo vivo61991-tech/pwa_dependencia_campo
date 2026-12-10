@@ -1,7 +1,7 @@
 /* Dependência de Campo — service worker */
-const VERSION = '3.0.0';
+const VERSION = '3.1.0';
 const CACHE = 'dc-painel-v' + VERSION;
-const CORE = ['./', 'index.html', 'app.js?v=' + VERSION, 'leaflet.js?v=1.9.4', 'leaflet.css?v=1.9.4', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CORE = ['./', 'index.html', 'app.js?v=' + VERSION, 'leaflet.js?v=1.9.4', 'municipios.js?v=1', 'leaflet.css?v=1.9.4', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 // instala mesmo se algum arquivo faltar (um arquivo ausente não pode travar a atualização do app)
 self.addEventListener('install', e => {

@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v3.0.0)
+# Painel - Dependência de Campo (v3.1.0)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -60,6 +60,8 @@ O período (Dia, Semana ou Mês, a data escolhida e o filtro "Só segundas…") 
   - Tocar num círculo abre os números. Tocar numa cor da legenda ou numa linha da lista leva o mapa até lá. **Ver tudo** volta ao Brasil inteiro.
   - Embaixo fica a lista (Regionais ou Estados, conforme o modo), com a mesma ordenação do Painel.
   - O mapa de fundo precisa de internet. Sem ela, os círculos e a lista continuam aparecendo.
+  - **Posição conferida:** a base traz muitas cidades com a latitude/longitude de outro lugar (ex.: Porto Alegre caindo em SP). O app usa a posição oficial dos municípios do IBGE (arquivo `municipios.js`) quando o nome bate; quando não acha (regiões administrativas do DF, distritos), usa a da base só se ela cair dentro do próprio estado, senão a cidade fica só na lista. Cluster com posição fora do seu estado vai para o centro das suas cidades. O aviso amarelo no mapa lista o que foi corrigido.
+  - Na visão por estado, estados vizinhos nunca têm a mesma cor.
 - **Pesquisa** (ícone de lupa):
   - Escolha o tipo (Regional, Cluster, Estado, Cidade, Escritório ou AT) e digite. A lista filtra enquanto você digita, sem diferenciar acento nem maiúscula. Quem começa com o texto aparece primeiro.
   - Ao escolher um item, o cartão da Dependência dele aparece embaixo. O ✕ do cartão volta para a pesquisa.
@@ -68,6 +70,6 @@ O período (Dia, Semana ou Mês, a data escolhida e o filtro "Só segundas…") 
 `CNL`, `AT_`, `AT_NOME`, `ES_`, `ES_NOME`, `UF_`, `ESTADO_`, `CIDADE_`, `CLUSTER_LATITUDE`/`LONGITUDE` (posição do cluster) e `CIDADE_LATITUDE`/`LONGITUDE` (posição da cidade). Linha sem regional, estado ou cidade aparece como "Não identificado" nas listas e fica fora do mapa.
 
 ## Publicação
-Todos os arquivos ficam soltos na raiz do repositório, sem pastas, para o "Upload files" do GitHub funcionar direto: `index.html`, `app.js`, `sw.js`, `manifest.webmanifest`, `leaflet.js`, `leaflet.css`, `icon-192.png`, `icon-512.png`, `LEIAME.md` e o `data.txt`.
+Todos os arquivos ficam soltos na raiz do repositório, sem pastas, para o "Upload files" do GitHub funcionar direto: `index.html`, `app.js`, `sw.js`, `manifest.webmanifest`, `leaflet.js`, `leaflet.css`, `municipios.js`, `icon-192.png`, `icon-512.png`, `LEIAME.md` e o `data.txt`.
 
 Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o botão **Recarregar o app**. Ele limpa a versão antiga guardada no aparelho, mas não apaga os dados.
