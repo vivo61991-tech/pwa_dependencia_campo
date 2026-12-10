@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v2.2.0)
+# Painel - Dependência de Campo (v2.2.1)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -46,7 +46,7 @@ Dependência que sobe é ruim: ▲ aparece em vermelho e ▼ em verde.
   - "Não identificado" fica sempre no fim.
   - A barrinha horizontal de cada linha acompanha a ordenação. Em Atividades, mostra com chamada e sem chamada. Em Com chamada, só as com chamada. Em Dependência, mostra o valor na cor da situação. A escala é contra o maior da mesma lista.
   - A Dependência fica na coluna da direita, alinhada em todas as linhas, com a variação em p.p. embaixo.
-  - Tocar no nome filtra o painel inteiro. A seta abre os clusters, 20 por vez, com "Exibir + N clusters".
+  - Tocar no nome filtra o painel inteiro. A seta abre todos os clusters da regional.
 - **Tabela:** Dias ou Meses, com "Ver todos".
 - **Trocar o período:** tocar numa coluna ou numa linha, usar ‹ ›, as setas do teclado ou arrastar o card principal para o lado.
 

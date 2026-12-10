@@ -1,13 +1,12 @@
 /* Painel - Dependência de Campo — app (modelo da Repaginação do Nível de Serviço) */
 (function () {
   'use strict';
-  const APP_VERSION = '2.2.0';
+  const APP_VERSION = '2.2.1';
   const $ = s => document.querySelector(s);
 
   // ---------------- Regras ----------------
   const JANELA = 7;                            // colunas nos gráficos: 7 dias / 6 meses anteriores + atual
   const ATENCAO = 0.10;                        // até 10% acima da mediana = Em atenção; acima disso = Crítico
-  const CLUSTERS_PAGINA = 20;                  // clusters exibidos por vez ao abrir uma regional
   const SEM_REGIONAL = 'Não identificado';
   const OBRIG = ['PERIODO', 'DATA', 'QUANTIDADE_DIAS', 'REGIONAL', 'CLUSTER_', 'QTD_ATIVIDADES', 'QTD_ATIVIDADES_COM_CHAMADA'];
 
@@ -170,7 +169,7 @@
   let D = null;              // dados em uso (última versão válida)
   let info = null;           // { origem: 'publicado' | 'cópia', quando }
   let prob = null;           // { tipo: 'bad' | 'warn', titulo, itens[] } — problema com o data.txt publicado
-  const S = { per: 'DIA', wd: -1, sel: null, fim: null, esc: null, abertas: new Set(), qtd: {}, ord: 'ATIV', dir: -1, todos: false, faixa: false, alvo: null, menu: false };
+  const S = { per: 'DIA', wd: -1, sel: null, fim: null, esc: null, abertas: new Set(), ord: 'ATIV', dir: -1, todos: false, faixa: false, alvo: null, menu: false };
   let P = [];
 
   const zero = { a: 0, c: 0 };
@@ -481,9 +480,9 @@
     const aberta = !cl && S.abertas.has(e.reg);
     const tg = cl ? '<span class="tgv"></span>' : `<button class="tg" data-exp="${esc(e.reg)}" aria-expanded="${aberta}" aria-label="${aberta ? 'Fechar' : 'Abrir'} os clusters de ${esc(nome)}">${IC.tg}</button>`;
     return `<div class="rw${cl ? ' cl' : ''}${on ? ' sel' : ''}">${tg}
-      <button class="bd" data-reg="${esc(e.reg)}"${e.cl != null ? ` data-cl="${esc(e.cl)}"` : ''} aria-pressed="${on}"><span class="nm"><b>${esc(nome)}</b><small>${fmtInt(v.a)}</small></span>
-        <span class="sb">${fmtInt(v.c)} com chamada · ${fmtInt(v.a - v.c)} sem</span><span class="hb">${hb}</span></button>
-      <span class="dc"><span class="pill ${st} num">${pct(dc)}</span><small>${prev ? varDCc(dc, dcp) : '<span class="neu">—</span>'}</small></span></div>`;
+      <button class="bd" data-reg="${esc(e.reg)}"${e.cl != null ? ` data-cl="${esc(e.cl)}"` : ''} aria-pressed="${on}"><span class="nm"><b>${esc(nome)}</b><small class="qa${S.ord === 'ATIV' ? ' hl' : ''}">${fmtInt(v.a)}</small></span>
+        <span class="sb"><span class="qc${S.ord === 'COM' ? ' hl' : ''}">${fmtInt(v.c)} com chamada</span> · ${fmtInt(v.a - v.c)} sem</span><span class="hb">${hb}</span></button>
+      <span class="dc${S.ord === 'DC' ? ' hl' : ''}"><span class="pill ${st} num">${pct(dc)}</span><small>${prev ? varDCc(dc, dcp) : '<span class="neu">—</span>'}</small></span></div>`;
   }
   function cardRegionais() {
     const cur = P[S.sel], prev = P[S.sel - 1];
@@ -496,9 +495,8 @@
       let h = linhaRC(e, nomeReg(r.nome), cur, prev, medianas(P, e)[S.sel], mxR, false);
       if (S.abertas.has(r.nome)) {
         const cls = ordenar(Object.keys(r.v.cls).map(nome => ({ nome, v: r.v.cls[nome], fixo: 0 })));
-        const n = S.qtd[r.nome] || CLUSTERS_PAGINA, mostra = cls.slice(0, n), resto = cls.length - mostra.length, mxC = maxDe(cls);
-        h += mostra.map(c => { const ec = { reg: r.nome, cl: c.nome }; return linhaRC(ec, c.nome, cur, prev, medianas(P, ec)[S.sel], mxC, true); }).join('');
-        if (resto > 0) h += `<div class="rw cl" style="border-top:0;padding:0 14px"><span></span><button class="mais" data-mais="${esc(r.nome)}">Exibir + ${Math.min(resto, CLUSTERS_PAGINA)} clusters</button></div>`;
+        const mxC = maxDe(cls);   // todos os clusters da regional, sem limite
+        h += cls.map(c => { const ec = { reg: r.nome, cl: c.nome }; return linhaRC(ec, c.nome, cur, prev, medianas(P, ec)[S.sel], mxC, true); }).join('');
       }
       return h;
     }).join('');
@@ -602,7 +600,7 @@
 
   // ---------------- ações ----------------
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-per],[data-wd],[data-act],[data-i],[data-reg],[data-exp],[data-ord],[data-mais],#bLimpar');
+    const b = e.target.closest('[data-per],[data-wd],[data-act],[data-i],[data-reg],[data-exp],[data-ord],#bLimpar');
     if (!b) { if (S.menu) manter(() => { S.menu = false; }); return; }
     const d = b.dataset;
     if (b.id === 'bLimpar') { if (!b.disabled) { S.wd = -1; S.esc = null; reinicia(); render(true); scrollTo({ top: 0, behavior: 'smooth' }); toast('Voltou para a data mais recente e todas as regionais.'); } return; }
@@ -614,7 +612,6 @@
     if (d.i != null) { manter(() => { S.sel = +d.i; }); return; }
     if (d.exp != null) { manter(() => { if (S.abertas.has(d.exp)) S.abertas.delete(d.exp); else S.abertas.add(d.exp); }); return; }
     if (d.ord) { manter(() => { if (S.ord === d.ord) S.dir = -S.dir; else { S.ord = d.ord; S.dir = -1; } }); return; }
-    if (d.mais != null) { manter(() => { S.qtd[d.mais] = (S.qtd[d.mais] || CLUSTERS_PAGINA) + CLUSTERS_PAGINA; }); return; }
     if (d.reg != null) {
       manter(() => {
         const e2 = { reg: d.reg }; if (d.cl != null) e2.cl = d.cl;
