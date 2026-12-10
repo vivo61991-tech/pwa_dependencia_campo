@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.3.0';
+  const APP_VERSION = '3.4.0';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -640,17 +640,23 @@
         <span class="sb"><span class="qc${S.ord === 'COM' ? ' hl' : ''}">${fmtInt(v.c)} com chamada</span> · ${fmtInt(v.a - v.c)} sem</span><span class="hb">${hb}</span></button>
       <span class="dc${S.ord === 'DC' ? ' hl' : ''}"><span class="pill ${st} num">${pct(dc)}</span><small>${prev ? varDCc(dc, dcp) : '<span class="neu">—</span>'}</small></span></div>`;
   }
-  function cardLista(modo, selAtual, cores, dica) {
+  function cardLista(modo, selAtual, cores, dica, foco) {
     const cur = P[S.sel], prev = P[S.sel - 1], g = agg(cur);
     const tf = modo === 'R' ? 'C' : 'M';
+    // foco (página Localidade): o filtro do mapa também filtra a lista, como no Power BI.
+    // regional/estado → só ela, já aberta com todos os clusters/cidades; cluster/cidade → o grupo dele aberto, só com ele
+    let fg = null, ff = null;
+    if (foco && (foco.t === modo || foco.t === tf)) {
+      if (foco.t === modo) fg = foco.k; else { ff = foco.k; fg = DIM[tf][foco.k] ? DIM[tf][foco.k].pai : null; }
+    }
     const ordBtn = (id, txt) => `<button data-ord="${id}" class="${S.ord === id ? 'on' : ''}" aria-pressed="${S.ord === id}">${txt}${S.ord === id ? (S.dir < 0 ? IC.down : IC.upA) : ''}</button>`;
-    const tops = ordenar(Object.keys(g[modo]).map(k => ({ k, nome: DIM[modo][k] ? DIM[modo][k].nome : k, v: g[modo][k], fixo: k === SEM_REGIONAL ? 1 : 0 })));
+    const tops = ordenar(Object.keys(g[modo]).filter(k => fg == null || k === fg).map(k => ({ k, nome: DIM[modo][k] ? DIM[modo][k].nome : k, v: g[modo][k], fixo: k === SEM_REGIONAL ? 1 : 0 })));
     const mxT = maxDe(tops);
     const corpo = tops.map(r => {
       const e = { t: modo, k: r.k };
       let h = linhaRC(e, r.nome, cur, prev, medianaEm(P, S.sel, e), mxT, false, selAtual, cores ? cores(r.k) : null);
-      if (S.abertas.has(modo + SEP + r.k)) {
-        const fs = ordenar(Object.keys(r.v.sub).map(n => ({ k: r.k + SEP + n, nome: n, v: r.v.sub[n], fixo: 0 })));
+      if (fg != null || S.abertas.has(modo + SEP + r.k)) {
+        const fs = ordenar(Object.keys(r.v.sub).map(n => ({ k: r.k + SEP + n, nome: n, v: r.v.sub[n], fixo: 0 })).filter(f => ff == null || f.k === ff));
         const mxF = maxDe(fs);
         h += fs.map(f => { const ef = { t: tf, k: f.k }; return linhaRC(ef, f.nome, cur, prev, medianaEm(P, S.sel, ef), mxF, true, selAtual); }).join('');
       }
@@ -660,7 +666,8 @@
     return `<section class="card" id="cRegs"><div class="ch"><h2>${modo === 'R' ? 'Regionais' : 'Estados'} · ${esc(rotuloCurto(cur))}</h2></div>
       <div class="ordbar"><span class="oic" role="img" aria-label="Ordenar" title="Ordenar">${IC.ord}</span><div class="seg">${ordBtn('ATIV', 'Atividades')}${ordBtn('COM', 'Com chamada')}${ordBtn('DC', 'Dependência')}</div></div>
       <div class="rcab"><span></span><span>${S.ord === 'DC' ? 'Barra: dependência' : S.ord === 'COM' ? 'Barra: com chamada' : 'Barra: atividades'}</span><span>Dep.</span></div>
-      ${corpo}
+      ${fg != null ? `<div class="lfiltro"><b>Filtrado pelo mapa: ${esc(nomeDe(foco))}</b><button class="chip" data-act="mapall">Ver tudo ✕</button></div>` : ''}
+      ${corpo || '<div class="hint">Sem atividades nesta data para o filtro escolhido.</div>'}
       <div class="hint">${dica} · toque de novo na ordenação para inverter. Cor = situação contra a mediana ${demais()} da própria ${modo === 'R' ? 'regional ou cluster' : 'UF ou cidade'}${vsTxt ? `; embaixo, a variação contra ${vsTxt} (p.p.)` : ''}.</div></section>`;
   }
 
@@ -755,6 +762,11 @@
       const r = (modo === 'R' ? 6 : 3.5) + (modo === 'R' ? 18 : 13) * Math.sqrt(x.v.a / mx);
       const m = L.circleMarker([x.d.lat, x.d.lon], { radius: r, color: escurecer(c), weight: .8, opacity: 1, fillColor: c, fillOpacity: .78 });
       m.bindPopup(() => popupDe(e, P[S.sel]), { closeButton: true, autoPan: true });
+      // tocar no círculo também filtra (mapa e lista); tocar de novo no que já está filtrado volta para o grupo
+      m.on('click', () => {
+        if (mesmo(S.mapSel, e)) return;
+        setTimeout(() => { if (MAP) MAP.closePopup(); S.mapSel = e; S.mapFit = true; manter(() => {}); }, 0);
+      });
       m.bindTooltip(`${esc(x.d.nome)} · ${pct(dcDe(x.v))}`, { direction: 'top', offset: [0, -r] });
       m.addTo(MAPL); MAPMK.set(x.k, m);
     }
@@ -786,7 +798,7 @@
   function desenharLista() {
     const el = document.getElementById('cRegs'); if (!el) return;
     const tmp = document.createElement('div');
-    tmp.innerHTML = cardLista(S.mapModo, S.mapSel, corDe(S.mapModo), 'Toque no nome para achar no mapa · seta abre ' + (S.mapModo === 'R' ? 'os clusters' : 'as cidades'));
+    tmp.innerHTML = cardLista(S.mapModo, S.mapSel, corDe(S.mapModo), 'O mapa e a lista filtram um ao outro: toque num nome aqui, numa sigla ou num círculo do mapa · seta abre ' + (S.mapModo === 'R' ? 'os clusters' : 'as cidades'), S.mapSel);
     el.replaceWith(tmp.firstElementChild);
   }
 
@@ -950,7 +962,7 @@
       if (cand.length) {
         const [pk, px] = cand.reduce((a, b) => dcDe(b[1]) > dcDe(a[1]) ? b : a);
         const ep = { t: tf, k: pk }, mpk = medianaEm(P, ate, ep), sp = sta(dcDe(px), mpk);
-        card(sp, filhos[1] == null ? 'Regional mais crítica' : tf === 'C' ? 'Cluster mais crítico' : 'Cidade mais crítica', `${esc(nomeDe(ep))} · ${pct(dcDe(px))}`, `${fmtInt(px.a)} atividades${mpk != null ? ` · mediana dele ${pct(mpk)}` : ''}`);
+        card(sp, filhos[1] == null ? 'Regional mais crítica' : tf === 'C' ? 'Cluster mais crítico' : 'Cidade mais crítica', `${esc(nomeDe(ep))} · ${pct(dcDe(px))}`, `${fmtInt(px.a)} atividades${mpk != null ? ` · mediana própria ${pct(mpk)}` : ''}`);
       } else card('ok', 'Ponto mais crítico', '—', 'sem volume suficiente');
     } else {
       const tot = dcDe(P[ate]), d = dcDe(curV);
@@ -966,6 +978,7 @@
     const m = $('#main');
     const porTipo = t => lista(t).length;
     document.querySelectorAll('#segPer [data-per]').forEach(b => { b.classList.toggle('on', b.dataset.per === S.per); b.disabled = !porTipo(b.dataset.per); });
+    document.body.classList.remove('pg-painel', 'pg-mapa', 'pg-pesq'); document.body.classList.add('pg-' + S.pg);
     document.querySelectorAll('#nav [data-pg]').forEach(b => { const on = b.dataset.pg === S.pg; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
     $('.sub').style.top = $('header').offsetHeight + 'px';
     if (!D) {
@@ -986,7 +999,7 @@
     m.classList.toggle('anima', !!anima);
     const rod = `<div class="footer">Dependência de Campo v${APP_VERSION} · dados até ${fmtData(D.dataRef)}</div>`;
     if (S.pg === 'mapa') {
-      m.innerHTML = cardMapa() + cardLista(S.mapModo, S.mapSel, corDe(S.mapModo), 'Toque no nome para achar no mapa · seta abre ' + (S.mapModo === 'R' ? 'os clusters' : 'as cidades')) + rod;
+      m.innerHTML = cardMapa() + cardLista(S.mapModo, S.mapSel, corDe(S.mapModo), 'O mapa e a lista filtram um ao outro: toque num nome aqui, numa sigla ou num círculo do mapa · seta abre ' + (S.mapModo === 'R' ? 'os clusters' : 'as cidades'), S.mapSel) + rod;
       $('#mapSlot').replaceWith(mapEl);
       iniciarMapa();
       if (MAP) { MAP.invalidateSize(); desenharMapa(); }

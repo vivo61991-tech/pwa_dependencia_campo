@@ -261,11 +261,11 @@ td small.ate2{display:block;line-height:1.1}
 .qtd div{background:var(--p50);border-radius:12px;padding:8px 6px;text-align:center}
 .qtd b{display:block;font-size:17px;font-weight:750}
 .qtd span{font-size:11px;color:var(--ink2);font-weight:600}
-.ans{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.an{border-radius:14px;padding:10px 11px;border-left:5px solid;min-width:0}
-.an .at{display:block;font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;opacity:.85}
-.an b{display:block;font-size:17px;font-weight:800;margin:3px 0 2px;color:var(--ink);line-height:1.2;overflow-wrap:anywhere}
-.an small{display:block;font-size:11.5px;color:var(--ink2);line-height:1.3}
+.ans{display:flex;flex-direction:column;gap:8px}
+.an{border-radius:14px;padding:11px 13px;border-left:5px solid;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"at b" "sm b";column-gap:12px;align-items:center}
+.an .at{grid-area:at;display:block;font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;opacity:.85}
+.an b{grid-area:b;display:block;font-size:18px;font-weight:800;color:var(--ink);line-height:1.2;text-align:right;max-width:52vw;overflow-wrap:anywhere}
+.an small{grid-area:sm;display:block;font-size:11.5px;color:var(--ink2);line-height:1.3;margin-top:2px}
 .an.ok{background:var(--okbg);border-color:#99CC33;color:var(--ok)}
 .an.warn{background:var(--warnbg);border-color:#FF9901;color:var(--warn)}
 .an.bad{background:var(--badbg);border-color:#EC357D;color:var(--bad)}
@@ -299,6 +299,9 @@ td small.ate2{display:block;line-height:1.1}
 .res .rv small{display:block;font-size:11px;color:var(--ink3);font-weight:600}
 .res.vazio2{padding:14px;color:var(--ink2);font-size:13px;text-align:center}
 .mais2{padding:8px 12px;font-size:12px;color:var(--ink3);border-top:1px solid var(--line);text-align:center}
+body:not(.pg-painel) .sub{position:static}
+.lfiltro{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:7px 10px;border-radius:10px;background:var(--p50,#f4eefa);font-size:12.5px;color:var(--p700)}
+.lfiltro b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style></head>
 <body>
 <header><div class="wrap"><div class="hrow">
@@ -336,5 +339,5 @@ td small.ate2{display:block;line-height:1.1}
 <script src="leaflet.js?v=1.9.4"></script>
 <script src="municipios.js?v=1"></script>
 <script src="mapa-base.js?v=1"></script>
-<script src="app.js?v=3.3.0"></script>
+<script src="app.js?v=3.4.0"></script>
 </body></html>
