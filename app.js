@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.1.0';
+  const APP_VERSION = '3.2.0';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -225,6 +225,7 @@
     if (!e) return p;
     return agg(p)[e.t][e.k] || zero;
   }
+  const NOME_UF = { RO: 'Rondônia', AC: 'Acre', AM: 'Amazonas', RR: 'Roraima', PA: 'Pará', AP: 'Amapá', TO: 'Tocantins', MA: 'Maranhão', PI: 'Piauí', CE: 'Ceará', RN: 'Rio Grande do Norte', PB: 'Paraíba', PE: 'Pernambuco', AL: 'Alagoas', SE: 'Sergipe', BA: 'Bahia', MG: 'Minas Gerais', ES: 'Espírito Santo', RJ: 'Rio de Janeiro', SP: 'São Paulo', PR: 'Paraná', SC: 'Santa Catarina', RS: 'Rio Grande do Sul', MS: 'Mato Grosso do Sul', MT: 'Mato Grosso', GO: 'Goiás', DF: 'Distrito Federal' };
   // ---------------- posição no mapa: conferida antes de usar ----------------
   // Caixa (lat mín, lat máx, lon mín, lon máx) de cada UF, com folga: uma cidade fora da caixa do seu estado
   // está com a posição errada na base.
@@ -244,7 +245,7 @@
       pega(X.R, reg, () => ({ nome: reg === SEM_REGIONAL ? reg : nomeReg(reg), sigla: L[16] }));
       const c = pega(X.C, reg + SEP + cl, () => ({ nome: cl, pai: reg, paiNome: nomeReg(reg), lat: L[10], lon: L[11], sLat: 0, sLon: 0, n: 0 }));
       if (c.lat == null && L[10] != null) { c.lat = L[10]; c.lon = L[11]; }
-      pega(X.U, uf, () => ({ nome: uf === SEM_REGIONAL ? uf : (L[5] || uf), sigla: uf, lat: L[12], lon: L[13] }));
+      pega(X.U, uf, () => ({ nome: uf === SEM_REGIONAL ? uf : (NOME_UF[uf] || L[5] || uf), sigla: uf, lat: L[12], lon: L[13] }));
       const m = pega(X.M, uf + SEP + cid, () => ({ nome: cid, pai: uf, paiNome: uf, latArq: L[14], lonArq: L[15] }));
       if (m.latArq == null && L[14] != null) { m.latArq = L[14]; m.lonArq = L[15]; }
       (c.cids || (c.cids = new Set())).add(uf + SEP + cid);
@@ -703,17 +704,31 @@
   };
   let MAP = null, MAPL = null, MAPMK = new Map();
   const mapEl = document.createElement('div'); mapEl.id = 'mapa'; mapEl.className = 'mapa';
+  // mapa próprio: mar roxinho, estados brancos com divisa roxa, países vizinhos em lilás bem claro.
+  // Funciona sem internet; com internet, os nomes das cidades (Esri) aparecem por cima.
+  const MAR = '#cbb6e4', TERRA = '#ffffff', VIZINHO = '#efe9f6', DIVISA_COR = '#8549b5';
+  let MAPUF = null;
   function iniciarMapa() {
     if (MAP || typeof L === 'undefined') return;
-    MAP = L.map(mapEl, { center: [-15.5, -50], zoom: 4, zoomControl: true, attributionControl: true, preferCanvas: false });
+    MAP = L.map(mapEl, { center: [-15.5, -50], zoom: 4, minZoom: 3, maxZoom: 12, zoomControl: true, attributionControl: true, preferCanvas: false, zoomSnap: .25 });
     MAP.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
-    // mapa claro (Esri, mesmo fornecedor do mapa da Bíblia), com um leve tom roxo do app
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Tiles © Esri' }).addTo(MAP);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, pane: 'overlayPane' }).addTo(MAP);
+    mapEl.style.background = MAR;
+    MAP.createPane('base').style.zIndex = 200;
+    MAP.createPane('nomes').style.zIndex = 250;
+    MAP.getPane('nomes').style.pointerEvents = 'none';
+    const B = window.MAPA_BASE;
+    if (B) {
+      L.geoJSON(B.viz, { pane: 'base', interactive: false, style: { color: '#cdbfe0', weight: .8, fillColor: VIZINHO, fillOpacity: 1 } }).addTo(MAP);
+      MAPUF = L.geoJSON(B.ufs, { pane: 'base', interactive: false, style: () => ({ color: DIVISA_COR, weight: 1.1, opacity: .85, fillColor: TERRA, fillOpacity: 1 }) }).addTo(MAP);
+      MAP.attributionControl.addAttribution('Contornos: IBGE');
+    }
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, pane: 'nomes', attribution: 'Nomes © Esri' }).addTo(MAP);
     MAPL = L.layerGroup().addTo(MAP);
     MAP.on('tileerror', () => { const a = document.getElementById('mapaNet'); if (a) a.hidden = false; });
     if (typeof ResizeObserver !== 'undefined') { let t = null; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => MAP && MAP.invalidateSize(), 120); }).observe(mapEl); }
   }
+  // cor da borda: a própria cor da bolinha, mais escura
+  const escurecer = (hex, f = .38) => { const n = parseInt(hex.slice(1), 16), c = x => Math.round(x * (1 - f)); return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(c).map(x => x.toString(16).padStart(2, '0')).join(''); };
   function popupDe(e, cur) {
     ESC = e; const v = valor(cur), dc = dcDe(v); ESC = null;
     const st = sta(dc, medianaEm(P, S.sel, e)), pai = paiDe(e);
@@ -721,48 +736,52 @@
       <div class="pl"><span class="pill ${st}">${pct(dc)}</span><span>${STXT[st]}</span></div>
       <div class="pn">${fmtInt(v.a)} atividades · ${fmtInt(v.c)} com chamada</div><div class="pd">${esc(rotulo(cur))}</div></div>`;
   }
+  // seleção = filtro: só aparece o que foi escolhido (regional/estado → seus clusters/cidades; cluster/cidade → só ele)
+  function noFiltro(x, modo, tf) {
+    const f = S.mapSel; if (!f) return true;
+    if (f.t === modo) return x.d.pai === f.k;
+    if (f.t === tf) return x.k === f.k;
+    return true;
+  }
   function desenharMapa() {
     if (!MAP) return;
     const cur = P[S.sel], g = agg(cur), modo = S.mapModo, tf = modo === 'R' ? 'C' : 'M', cor = corDe(modo);
     MAPL.clearLayers(); MAPMK = new Map();
-    const itens = Object.keys(g[tf]).map(k => ({ k, d: DIM[tf][k], v: g[tf][k] })).filter(x => x.d && x.d.lat != null && x.d.lon != null && x.v.a > 0);
-    const mx = Math.max(1, ...itens.map(x => x.v.a));
-    itens.sort((a, b) => b.v.a - a.v.a);
+    const todos = Object.keys(g[tf]).map(k => ({ k, d: DIM[tf][k], v: g[tf][k] })).filter(x => x.d && x.d.lat != null && x.d.lon != null && x.v.a > 0);
+    const mx = Math.max(1, ...todos.map(x => x.v.a));     // o tamanho continua comparável com o Brasil inteiro
+    const itens = todos.filter(x => noFiltro(x, modo, tf)).sort((a, b) => b.v.a - a.v.a);
     for (const x of itens) {
-      const e = { t: tf, k: x.k }, on = mesmo(S.mapSel, e) || (S.mapSel && S.mapSel.t === modo && x.d.pai === S.mapSel.k);
+      const e = { t: tf, k: x.k }, c = cor(x.d.pai);
       const r = (modo === 'R' ? 6 : 3.5) + (modo === 'R' ? 18 : 13) * Math.sqrt(x.v.a / mx);
-      const m = L.circleMarker([x.d.lat, x.d.lon], { radius: r, color: on ? '#2b0f45' : '#ffffff', weight: on ? 3 : 1.4, fillColor: cor(x.d.pai), fillOpacity: on ? .95 : .72 });
+      const m = L.circleMarker([x.d.lat, x.d.lon], { radius: r, color: escurecer(c), weight: .8, opacity: 1, fillColor: c, fillOpacity: .78 });
       m.bindPopup(() => popupDe(e, P[S.sel]), { closeButton: true, autoPan: true });
       m.bindTooltip(`${esc(x.d.nome)} · ${pct(dcDe(x.v))}`, { direction: 'top', offset: [0, -r] });
-      m.on('click', () => { if (!mesmo(S.mapSel, e)) { S.mapSel = e; desenharLista(); } });
       m.addTo(MAPL); MAPMK.set(x.k, m);
     }
-    if (S.mapFit) { S.mapFit = false; const pts = itens.map(x => [x.d.lat, x.d.lon]); if (pts.length) MAP.fitBounds(pts, { padding: [18, 18], maxZoom: 6 }); }
-  }
-  function focarMapa(e) {
-    if (!MAP) return;
-    const modo = S.mapModo, tf = modo === 'R' ? 'C' : 'M';
-    if (e.t === tf) {
-      const d = DIM[tf][e.k], m = MAPMK.get(e.k);
-      if (d && d.lat != null) MAP.setView([d.lat, d.lon], Math.max(MAP.getZoom(), modo === 'R' ? 8 : 9));
-      if (m) setTimeout(() => m.openPopup(), 250);
-    } else {
-      const pts = Object.keys(DIM[tf]).filter(k => DIM[tf][k].pai === e.k && DIM[tf][k].lat != null && MAPMK.has(k)).map(k => [DIM[tf][k].lat, DIM[tf][k].lon]);
-      if (pts.length) MAP.fitBounds(pts, { padding: [24, 24], maxZoom: 9 });
+    // estado escolhido (ou o estado da cidade escolhida): contorno em destaque
+    if (MAPUF) MAPUF.setStyle(f => { const on = S.mapSel && ((S.mapSel.t === 'U' && f.properties.uf === S.mapSel.k) || (S.mapSel.t === 'M' && DIM.M[S.mapSel.k] && DIM.M[S.mapSel.k].pai === f.properties.uf)); return { color: on ? '#52227a' : DIVISA_COR, weight: on ? 2 : 1.1, opacity: on ? 1 : .85, fillColor: on ? '#f6f1fa' : TERRA, fillOpacity: 1 }; });
+    if (S.mapFit) {
+      S.mapFit = false;
+      const pts = itens.map(x => [x.d.lat, x.d.lon]);
+      if (pts.length === 1) { MAP.setView(pts[0], 9); const m = MAPMK.get(itens[0].k); if (m) setTimeout(() => m.openPopup(), 200); }
+      else if (pts.length) MAP.fitBounds(pts, { padding: [24, 24], maxZoom: S.mapSel ? 9 : 6 });
     }
   }
   function cardMapa() {
     const modo = S.mapModo, cor = corDe(modo), g = agg(P[S.sel]);
     const grupos = Object.keys(g[modo]).filter(k => k !== SEM_REGIONAL).sort((a, b) => g[modo][b].a - g[modo][a].a);
-    const semCoord = Object.keys(g[modo === 'R' ? 'C' : 'M']).filter(k => { const d = DIM[modo === 'R' ? 'C' : 'M'][k]; return !d || d.lat == null; }).length;
     return `<section class="card" id="cMapa">
       ${navBar()}
       <div class="seg modo" role="tablist" aria-label="Ver o mapa por"><button data-mapmodo="R" class="${modo === 'R' ? 'on' : ''}">Regionais › Clusters</button><button data-mapmodo="U" class="${modo === 'U' ? 'on' : ''}">Estados › Cidades</button></div>
-      <div class="mapwrap"><div id="mapSlot"></div><div class="mapnet" id="mapaNet" hidden>O mapa de fundo precisa de internet. Os pontos continuam aparecendo.</div>
+      <div class="mapwrap"><div id="mapSlot"></div><div class="mapnet" id="mapaNet" hidden>Sem internet: os nomes das cidades no fundo do mapa não aparecem. O resto funciona.</div>
         <button class="mapall" data-act="mapall" aria-label="Ver o Brasil inteiro">Ver tudo</button></div>
-      <div class="mleg2">${grupos.map(k => `<button data-mapgrupo="${esc(k)}"${S.mapSel && S.mapSel.t === modo && S.mapSel.k === k ? ' class="on"' : ''}><i style="background:${cor(k)}"></i>${esc(modo === 'R' ? DIM.R[k].nome : k)}</button>`).join('')}</div>
+      <div class="mleg2" role="group" aria-label="Filtrar o mapa">${grupos.map(k => {
+        const on = S.mapSel && S.mapSel.t === modo && S.mapSel.k === k, d = DIM[modo][k] || {};
+        const sig = modo === 'R' ? (d.sigla || d.nome) : k, nome = d.nome || k;
+        return `<button data-mapgrupo="${esc(k)}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${esc(nome)}" title="${esc(nome)}"><i style="background:${cor(k)};box-shadow:inset 0 0 0 .8px ${escurecer(cor(k))}"></i><b>${esc(sig)}</b>${norm(sig) === norm(nome) ? '' : `<span class="nmc"><span>${esc(nome)}</span></span>`}</button>`;
+      }).join('')}</div>
       ${avisoGeo(modo)}
-      <div class="hint">Cada ${modo === 'R' ? 'cluster' : 'cidade'} é um círculo na cor ${modo === 'R' ? 'da sua regional' : 'do seu estado'}; o tamanho acompanha o número de atividades de ${esc(rotuloCurto(P[S.sel]))}. Toque num círculo, numa cor ou numa linha da lista para ver os números.${semCoord ? ` ${semCoord} ${modo === 'R' ? 'cluster(s)' : 'cidade(s)'} sem coordenada no arquivo ficam só na lista.` : ''}</div>
+      <div class="hint">Cada ${modo === 'R' ? 'cluster' : 'cidade'} é um círculo na cor ${modo === 'R' ? 'da sua regional' : 'do seu estado'}; o tamanho acompanha o número de atividades de ${esc(rotuloCurto(P[S.sel]))}. Toque numa sigla ou numa linha da lista para filtrar o mapa (toque de novo ou em Ver tudo para voltar); toque num círculo para ver os números.</div>
     </section>`;
   }
   // aviso das posições corrigidas (a base veio com cidades no lugar errado)
@@ -850,6 +869,8 @@
       $('#mapSlot').replaceWith(mapEl);
       iniciarMapa();
       if (MAP) { MAP.invalidateSize(); desenharMapa(); }
+      // a sigla escolhida abre o nome inteiro com animação (os outros vão se ajustando)
+      if (S.mapAnima) { S.mapAnima = false; const ch = document.querySelector('.mleg2 button.on'); if (ch) { ch.classList.remove('on'); requestAnimationFrame(() => requestAnimationFrame(() => ch.classList.add('on'))); } }
     } else if (S.pg === 'pesq') {
       let html = faixa() + cardPesquisa();
       if (S.pq) {
@@ -895,13 +916,13 @@
     if (d.ord) { manter(() => { if (S.ord === d.ord) S.dir = -S.dir; else { S.ord = d.ord; S.dir = -1; } }); return; }
     if (d.t) {
       const e2 = { t: d.t, k: d.k };
-      if (S.pg === 'mapa') { S.mapSel = mesmo(S.mapSel, e2) ? null : e2; manter(() => {}); if (S.mapSel) { focarMapa(e2); mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } else if (MAP) MAP.closePopup(); return; }
+      if (S.pg === 'mapa') { if (MAP) MAP.closePopup(); S.mapSel = mesmo(S.mapSel, e2) ? null : e2; S.mapFit = true; manter(() => {}); if (S.mapSel) mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       manter(() => { S.esc = mesmo(S.esc, e2) ? null : e2; });
       if (S.esc) toast(`Painel mostrando: ${escNome(S.esc)}`);
       return;
     }
     if (d.mapmodo) { if (S.mapModo !== d.mapmodo) manter(() => { S.mapModo = d.mapmodo; S.mapSel = null; S.mapFit = true; }); return; }
-    if (d.mapgrupo != null) { const e2 = { t: S.mapModo, k: d.mapgrupo }; manter(() => { S.mapSel = mesmo(S.mapSel, e2) ? null : e2; }); if (S.mapSel) focarMapa(e2); else { S.mapFit = true; desenharMapa(); } return; }
+    if (d.mapgrupo != null) { const e2 = { t: S.mapModo, k: d.mapgrupo }; if (MAP) MAP.closePopup(); manter(() => { S.mapSel = mesmo(S.mapSel, e2) ? null : e2; S.mapFit = true; S.mapAnima = true; }); return; }
     if (d.pqtipo) { if (S.pqTipo !== d.pqtipo) { manter(() => { S.pqTipo = d.pqtipo; S.pqTexto = ''; S.pqAberta = true; }); focarBusca(); } return; }
     if (d.pq != null) { S.pq = { t: S.pqTipo, k: d.pq }; S.pqTexto = DIM[S.pqTipo][d.pq].nome; S.pqAberta = false; render(true); return; }
     if (d.act === 'cal') { abrirCal(); return; }

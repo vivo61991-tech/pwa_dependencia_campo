@@ -229,10 +229,9 @@ td small.ate2{display:block;line-height:1.1}
 .geodet ul{margin:0;padding-left:18px}
 /* localidade (mapa) */
 .seg.modo{margin:0 0 10px}
-.mapwrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--p100);background:#f3eff8}
+.mapwrap{position:relative;z-index:0;isolation:isolate;border-radius:14px;overflow:hidden;border:1px solid var(--p100);background:#cbb6e4}
 .mapa{height:380px;width:100%;background:#f3eff8}
-.mapa .leaflet-tile-pane{filter:sepia(.22) hue-rotate(222deg) saturate(.85) brightness(1.03)}
-.mapa .leaflet-overlay-pane img{filter:sepia(.3) hue-rotate(222deg) saturate(1.2) opacity(.85)}
+.mapa{background:#cbb6e4}
 .leaflet-container{font:inherit}
 .leaflet-control-attribution{font-size:10px!important;line-height:1.4}
 .leaflet-control-zoom a{color:var(--p700)!important}
@@ -248,9 +247,15 @@ td small.ate2{display:block;line-height:1.1}
 .mapnet{position:absolute;left:8px;right:8px;top:8px;z-index:500;background:var(--warnbg);color:var(--warn);font-size:12px;font-weight:650;border-radius:10px;padding:6px 10px}
 .mapall{position:absolute;right:8px;bottom:22px;z-index:500;background:#fff;border:1px solid var(--p200);color:var(--p700);border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700;box-shadow:0 2px 6px rgba(58,22,88,.15)}
 .mleg2{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.mleg2 button{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;color:var(--ink2);border:1px solid var(--line);border-radius:99px;padding:4px 9px 4px 7px;background:#fff}
-.mleg2 button i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.mleg2 button{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:var(--ink2);border:1px solid var(--line);border-radius:99px;padding:5px 10px 5px 8px;background:#fff;transition:background .2s,border-color .2s,color .2s}
+.mleg2 button i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.mleg2 button b{font-weight:800;letter-spacing:.3px}
+/* o nome inteiro abre só no escolhido, empurrando os outros */
+.mleg2 .nmc{display:grid;grid-template-columns:0fr;transition:grid-template-columns .28s ease}
+.mleg2 .nmc>span{overflow:hidden;white-space:nowrap;min-width:0;opacity:0;transition:opacity .2s}
 .mleg2 button.on{border-color:var(--p700);color:var(--p700);background:var(--p50)}
+.mleg2 button.on .nmc{grid-template-columns:1fr}
+.mleg2 button.on .nmc>span{opacity:1;padding-left:2px}
 .rw .nm .pt{flex:none;width:9px;height:9px;border-radius:50%;align-self:center}
 /* pesquisa */
 .tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
@@ -309,5 +314,6 @@ td small.ate2{display:block;line-height:1.1}
 </script>
 <script src="leaflet.js?v=1.9.4"></script>
 <script src="municipios.js?v=1"></script>
-<script src="app.js?v=3.1.0"></script>
+<script src="mapa-base.js?v=1"></script>
+<script src="app.js?v=3.2.0"></script>
 </body></html>

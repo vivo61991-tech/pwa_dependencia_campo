@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v3.1.0)
+# Painel - Dependência de Campo (v3.2.0)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -55,11 +55,13 @@ O período (Dia, Semana ou Mês, a data escolhida e o filtro "Só segundas…") 
 
 - **Painel:** a página principal, com o cartão da Dependência, as Regionais (que abrem os clusters) e a tabela de dias.
 - **Localidade** (ícone de marcador):
-  - Mapa claro (o mesmo Leaflet do PWA da Bíblia, com fundo cinza-claro da Esri num leve tom roxo).
+  - Mapa próprio (Leaflet, o mesmo do PWA da Bíblia): mar roxinho, estados em branco com divisa roxa e países vizinhos em lilás claro. Os contornos vêm do arquivo `mapa-base.js` (IBGE), então o mapa aparece mesmo sem internet. Com internet, os nomes das cidades (Esri) aparecem por cima.
+  - Bolinhas sem borda branca: o contorno é fino, na própria cor da bolinha, um pouco mais escura.
+  - Legenda em siglas (SPC, SPI, SUL… / SP, RJ, MG…). Tocar numa sigla **filtra** o mapa: só aparecem os clusters ou as cidades dela e o mapa se aproxima. A sigla escolhida abre o nome inteiro (RJ → Rio de Janeiro), empurrando as outras. Tocar de novo, ou em **Ver tudo**, volta a mostrar tudo.
+  - Tocar numa linha da lista também filtra: um cluster ou uma cidade aparece sozinho no mapa, com os números abertos.
   - Dois modos: **Regionais › Clusters** (cada cluster é um círculo na cor da sua regional) ou **Estados › Cidades** (cada cidade é um círculo na cor do seu estado). O tamanho do círculo acompanha as atividades do período.
   - Tocar num círculo abre os números. Tocar numa cor da legenda ou numa linha da lista leva o mapa até lá. **Ver tudo** volta ao Brasil inteiro.
   - Embaixo fica a lista (Regionais ou Estados, conforme o modo), com a mesma ordenação do Painel.
-  - O mapa de fundo precisa de internet. Sem ela, os círculos e a lista continuam aparecendo.
   - **Posição conferida:** a base traz muitas cidades com a latitude/longitude de outro lugar (ex.: Porto Alegre caindo em SP). O app usa a posição oficial dos municípios do IBGE (arquivo `municipios.js`) quando o nome bate; quando não acha (regiões administrativas do DF, distritos), usa a da base só se ela cair dentro do próprio estado, senão a cidade fica só na lista. Cluster com posição fora do seu estado vai para o centro das suas cidades. O aviso amarelo no mapa lista o que foi corrigido.
   - Na visão por estado, estados vizinhos nunca têm a mesma cor.
 - **Pesquisa** (ícone de lupa):
@@ -70,6 +72,6 @@ O período (Dia, Semana ou Mês, a data escolhida e o filtro "Só segundas…") 
 `CNL`, `AT_`, `AT_NOME`, `ES_`, `ES_NOME`, `UF_`, `ESTADO_`, `CIDADE_`, `CLUSTER_LATITUDE`/`LONGITUDE` (posição do cluster) e `CIDADE_LATITUDE`/`LONGITUDE` (posição da cidade). Linha sem regional, estado ou cidade aparece como "Não identificado" nas listas e fica fora do mapa.
 
 ## Publicação
-Todos os arquivos ficam soltos na raiz do repositório, sem pastas, para o "Upload files" do GitHub funcionar direto: `index.html`, `app.js`, `sw.js`, `manifest.webmanifest`, `leaflet.js`, `leaflet.css`, `municipios.js`, `icon-192.png`, `icon-512.png`, `LEIAME.md` e o `data.txt`.
+Todos os arquivos ficam soltos na raiz do repositório, sem pastas, para o "Upload files" do GitHub funcionar direto: `index.html`, `app.js`, `sw.js`, `manifest.webmanifest`, `leaflet.js`, `leaflet.css`, `municipios.js`, `mapa-base.js`, `icon-192.png`, `icon-512.png`, `LEIAME.md` e o `data.txt`.
 
 Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o botão **Recarregar o app**. Ele limpa a versão antiga guardada no aparelho, mas não apaga os dados.
