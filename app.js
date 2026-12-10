@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.9.1';
+  const APP_VERSION = '3.10.0';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -1078,6 +1078,100 @@
       ${explica('an', `Período da análise: do primeiro ${u1} do arquivo até ${esc(curto(P[ate]))}, a data escolhida${S.wd >= 0 && S.per === 'DIA' ? ` (só ${WDP[S.wd]})` : ''}; tocar noutro ponto da evolução muda o fim do período. Verde = normal · laranja = atenção · rosa = crítico.`)}</section>`;
   }
 
+  // ---------------- compartilhar a imagem do Painel ----------------
+  let h2cPronto = null;
+  function carregaH2C() {
+    if (window.html2canvas) return Promise.resolve();
+    if (!h2cPronto) h2cPronto = new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'html2canvas.min.js?v=1.4.1'; sc.onload = ok; sc.onerror = () => { h2cPronto = null; erro(new Error('sem o gerador de imagem')); }; document.head.appendChild(sc); });
+    return h2cPronto;
+  }
+  const doisDig = n => String(n).padStart(2, '0');
+  function nomeArquivo() {
+    const p = P && P[S.sel]; const d = p ? p.inicio : 'painel';
+    return `dependencia-campo-${S.per.toLowerCase()}-${d}.png`;
+  }
+  // tira a "foto" do cartão principal do Painel: da data até os totais de atividades, com o filtro escolhido
+  async function gerarImagem() {
+    await carregaH2C();
+    const y0 = window.scrollY; window.scrollTo(0, 0);
+    const agora = new Date(), carimbo = `${doisDig(agora.getDate())}/${doisDig(agora.getMonth() + 1)}/${agora.getFullYear()} ${doisDig(agora.getHours())}:${doisDig(agora.getMinutes())}`;
+    const alvo = document.getElementById('cPrin');
+    if (!alvo) throw new Error('painel não encontrado');
+    const per = { DIA: 'Dia', SEMANA: 'Semana', MES: 'Mês' }[S.per];
+    try {
+      const cv = await window.html2canvas(alvo, {
+        backgroundColor: '#f5f3f8', scale: Math.min(2.5, Math.max(2, window.devicePixelRatio || 1)), useCORS: true, logging: false,
+        windowWidth: document.documentElement.clientWidth, scrollX: 0, scrollY: 0,
+        ignoreElements: el => el.id === 'nav' || el.id === 'fabShare' || el.id === 'toast' || (el.classList && (el.classList.contains('info') || el.classList.contains('prev-bg') || el.classList.contains('sheet-bg'))),
+        onclone: doc => {
+          const b = doc.body; b.style.paddingBottom = '0';
+          doc.querySelectorAll('header, .sub').forEach(e => { e.style.position = 'static'; });
+          const lp = doc.getElementById('bLimpar'); if (lp) lp.remove();
+          // cabeçalho dentro do cartão: nome do painel, visão e quando foi gerado
+          const cp = doc.getElementById('cPrin');
+          if (cp) {
+            const c = doc.createElement('div');
+            c.style.cssText = 'margin:0 0 12px;padding:0 0 10px;border-bottom:1px solid #e6e0ee;color:#642A90';
+            c.innerHTML = '<div style="white-space:nowrap"><b style="font-size:16px;font-weight:800">Dependência de Campo</b><span style="font-size:13px;font-weight:700;color:#8549b5"> · ' + per + '</span></div><div style="font-size:11.5px;font-weight:600;color:#9a90a8;margin-top:2px">Gerado em ' + carimbo + '</div>';
+            cp.insertBefore(c, cp.firstChild);
+            cp.style.margin = '0';
+          }
+          // o gerador de imagem desenha mal sombra interna e números tabulares: troca por equivalentes simples
+          const st = doc.createElement('style'); st.textContent = '*{font-variant-numeric:normal!important;font-feature-settings:normal!important}'; doc.head.appendChild(st);
+          const win = doc.defaultView;
+          doc.querySelectorAll('#cPrin *').forEach(el => { const bs = win.getComputedStyle(el).boxShadow; if (bs && bs.includes('inset')) { el.style.boxShadow = 'none'; el.style.borderLeft = '3px solid #642A90'; } });
+          const m = doc.getElementById('main'); if (m) { m.style.paddingBottom = '16px'; m.style.minHeight = '0'; }
+        }
+      });
+      return await new Promise((ok, erro) => cv.toBlob(bl => bl ? ok(bl) : erro(new Error('imagem vazia')), 'image/png'));
+    } finally { window.scrollTo(0, y0); }
+  }
+  function textoCompartilhar() {
+    const p = P && P[S.sel], f = document.querySelector('#main .filtro');
+    return `Dependência de Campo · ${p ? rotulo(p) : ''}${f && !f.classList.contains('tudo') ? ' · ' + [...f.querySelectorAll('*')].filter(x => !x.children.length && x.textContent.trim() && x.textContent.trim() !== '✕').map(x => x.textContent.trim()).join(' ') : ''}`;
+  }
+  function baixar(blob, nome) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  // compartilha pelo menu do celular; se o navegador não deixar (ou demorar demais), mostra a imagem com os botões
+  async function compartilhar(blob) {
+    const nome = nomeArquivo(), file = new File([blob], nome, { type: 'image/png' }), dados = { files: [file], title: 'Dependência de Campo', text: textoCompartilhar() };
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share(dados); return 'ok'; }
+      catch (e) { if (e && e.name === 'AbortError') return 'cancelado'; }
+    }
+    previa(blob, file, dados);
+    return 'previa';
+  }
+  function previa(blob, file, dados) {
+    const url = URL.createObjectURL(blob), pode = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    const bg = document.createElement('div'); bg.className = 'prev-bg';
+    bg.innerHTML = `<div class="prev" role="dialog" aria-modal="true" aria-label="Imagem do painel"><div class="im"><img src="${url}" alt="Imagem do painel: ${esc(dados.text)}"></div>
+      <div class="acoes">${pode ? '<button class="btn" data-pv="share">Compartilhar</button>' : ''}<button class="btn ${pode ? 'sec' : ''}" data-pv="baixar">Baixar imagem</button><button class="btn sec" data-pv="fechar">Fechar</button></div></div>`;
+    const fechar = () => { bg.remove(); URL.revokeObjectURL(url); document.removeEventListener('keydown', tec); };
+    const tec = e => { if (e.key === 'Escape') fechar(); };
+    bg.addEventListener('click', async ev => {
+      ev.stopPropagation();
+      const a = ev.target.closest('[data-pv]');
+      if (ev.target === bg || (a && a.dataset.pv === 'fechar')) return fechar();
+      if (!a) return;
+      if (a.dataset.pv === 'baixar') { baixar(blob, file.name); toast('Imagem baixada'); return; }
+      if (a.dataset.pv === 'share') { try { await navigator.share(dados); fechar(); } catch (e) { if (!e || e.name !== 'AbortError') toast('Não deu para compartilhar. Use "Baixar imagem".'); } }
+    });
+    document.addEventListener('keydown', tec); document.body.appendChild(bg);
+    const b0 = bg.querySelector('[data-pv]'); if (b0) b0.focus({ preventScroll: true });
+  }
+  let gerando = false;
+  async function aoCompartilhar() {
+    if (gerando || !D) return;
+    const fab = $('#fabShare'); gerando = true; fab.classList.add('ocupado'); fab.setAttribute('aria-busy', 'true');
+    try { const bl = await gerarImagem(); await compartilhar(bl); }
+    catch (e) { console.error(e); toast('Não deu para gerar a imagem: ' + (e && e.message || 'erro')); }
+    finally { gerando = false; fab.classList.remove('ocupado'); fab.removeAttribute('aria-busy'); }
+  }
+  document.getElementById('fabShare').addEventListener('click', ev => { ev.stopPropagation(); aoCompartilhar(); });
+
   // ---------------- troca de página e botão voltar do Android ----------------
   const pgPilha = [];
   function irPara(pg, voltando) {
@@ -1092,6 +1186,7 @@
   let guarda = false, saidaT = null;
   function armaVoltar() { if (guarda) return; try { history.pushState({ dc: Date.now() }, ''); guarda = true; } catch (e) {} }
   function voltarUmPasso() {
+    const pv = document.querySelector('.prev-bg'); if (pv) { pv.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true; }
     const sh = document.querySelector('#anBg, #calBg');
     if (sh) { sh.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true; }
     if (S.menu) { manter(() => { S.menu = false; }); return true; }
@@ -1242,6 +1337,7 @@
     const porTipo = t => lista(t).length;
     document.querySelectorAll('#segPer [data-per]').forEach(b => { b.classList.toggle('on', b.dataset.per === S.per); b.disabled = !porTipo(b.dataset.per); });
     document.body.classList.remove('pg-painel', 'pg-mapa', 'pg-pesq'); document.body.classList.add('pg-' + S.pg);
+    { const fb = document.getElementById('fabShare'); if (fb) fb.hidden = !D; }
     document.querySelectorAll('#nav [data-pg]').forEach(b => { const on = b.dataset.pg === S.pg; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
     $('.sub').style.top = $('header').offsetHeight + 'px';
     if (!D) {
