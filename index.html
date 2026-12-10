@@ -47,8 +47,6 @@ main{padding:12px 12px calc(40px + var(--safe-b))}
 .ch{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .ch h2{font-size:13px;margin:0;color:var(--p700);letter-spacing:.4px;text-transform:uppercase;flex:1}
 .lbl{font-size:11px;font-weight:700;color:var(--ink3);letter-spacing:.4px;text-transform:uppercase}
-.tagx{display:inline-flex;align-items:center;gap:4px;text-transform:none;letter-spacing:0;font-size:11px;font-weight:700;color:var(--p700);background:var(--p50);border:1px solid var(--p200);border-radius:99px;padding:1px 4px 1px 8px;margin-left:6px;vertical-align:1px;max-width:62%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.tagx b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--p700);color:#fff;font-size:10px;line-height:1;flex:none}
 /* navegação do período */
 .nav{display:flex;align-items:center;gap:6px;min-width:0}
 .nav .a{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;color:var(--p700);flex:none}
@@ -93,7 +91,8 @@ svg.chart .col{cursor:pointer}
 .st .x{font-size:11.5px;font-weight:650}
 /* regionais e clusters */
 .ordbar{display:flex;align-items:center;gap:8px;margin:0 0 6px}
-.ordbar .lbl{flex:none}
+.ordbar .oic{flex:none;width:30px;height:30px;display:grid;place-items:center;color:var(--p700);border-radius:9px;background:var(--p50);border:1px solid var(--p100)}
+.ordbar .oic svg{width:17px;height:17px}
 .ordbar .seg{flex:1}
 .ordbar .seg button{display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .ordbar .seg svg{width:13px;height:13px}
@@ -163,9 +162,19 @@ tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--p700)}
 .wdf .wdx{flex:0 0 30px;background:#FFF4E3;border-color:#FFD9A0;color:#B86A00}
 .calchip{margin-left:auto}
 .calchip svg{margin-right:2px}
-.nav .dbt{border-radius:10px;padding:2px 4px}
+.nav .dbt{border-radius:10px;padding:2px 6px;font-size:18px;font-weight:750;letter-spacing:-.2px;min-width:118px}
+.nav .dbt span{text-decoration:underline dotted 1.5px;text-decoration-color:var(--p300);text-underline-offset:4px}
 .nav .dbt:active{background:var(--p50)}
-.nav .dbt small{text-decoration:underline dotted;text-underline-offset:2px}
+.nav .dbt.dom{color:var(--bad)} .nav .dbt.dom span{text-decoration-color:#f3a2c2}
+.nav .dbt.esperado{color:#2f7d00} .nav .dbt.esperado span{text-decoration-color:#8fc75a}
+/* filtro de regional/cluster aplicado */
+.filtro{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0 4px;padding:9px 10px 9px 12px;border-radius:12px;background:var(--p50);border:1.5px solid var(--p300);color:var(--p800);text-align:left}
+.filtro .ft{flex:1;min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
+.filtro small{font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--p500)}
+.filtro b{font-size:17px;font-weight:800;color:var(--p800);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.filtro em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.filtro .fx{flex:none;width:28px;height:28px;border-radius:50%;background:var(--p700);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800;line-height:1}
+.filtro:active{background:var(--p100)}
 /* calendário */
 .sheet-bg{position:fixed;inset:0;background:rgba(20,8,40,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + var(--safe-b))}
 .sheet.cal{background:var(--card);width:100%;max-width:420px;border-radius:20px;padding:14px;box-shadow:0 18px 50px rgba(20,8,40,.35)}
@@ -187,7 +196,9 @@ button.cd.on{background:var(--p700);color:#fff}
 /* clusters: fundo um pouco mais escuro que o das regionais */
 .rw.cl{background:#f2ecf8;border-top:1px solid #e7ddf1;margin:0 -14px;padding:8px 14px}
 .rw.cl.sel{background:var(--p100)}
-.ordbar .seg button{padding:6px 2px;font-size:12.5px}
+.ordbar{gap:6px}
+.ordbar .seg{gap:3px}
+.ordbar .seg button{padding:6px 6px;font-size:13px}
 .bstrip .det .lin small.sm{display:block;font-size:11px;color:var(--ink3);font-weight:500}
 td small.ate2{display:block;line-height:1.1}
 </style></head>
@@ -219,5 +230,5 @@ td small.ate2{display:block;line-height:1.1}
   setTimeout(function () { aviso('Demorou demais para abrir. Normalmente é uma versão antiga do app guardada no aparelho.'); }, 20000);
 })();
 </script>
-<script src="app.js?v=2.1.1"></script>
+<script src="app.js?v=2.2.0"></script>
 </body></html>

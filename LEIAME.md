@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v2.1.1)
+# Painel - Dependência de Campo (v2.2.0)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -31,17 +31,18 @@ Dependência que sobe é ruim: ▲ aparece em vermelho e ▼ em verde.
 ## Telas (modelo da Repaginação do Nível de Serviço)
 - **Topo:** botões Dia, Semana e Mês e o botão de limpar filtros, que volta para a data mais recente, com todos os dias e todas as regionais.
 - **Semana:** vai de segunda a domingo e é montada a partir dos dias do arquivo. Semanas com menos de 7 dias aparecem hachuradas, como parciais.
-- **Faixa dos dados:** mostra "dados até". Ao tocar, abre o detalhe: Dados até, Linhas, Total de atividades (base inteira), Intervalo da base (com o período da visão por dia), avisos ou erros e o botão "Buscar dados novos".
+- **Faixa dos dados:** mostra "dados até". Ao tocar, abre o detalhe: Dados até, Linhas, Total de atividades (base inteira), Intervalo da base (com o período da visão por dia) e os avisos ou erros. Os dados são lidos sozinhos toda vez que o app abre.
 - **Clusters:** aparecem num fundo um pouco mais escuro que o das regionais.
 - **Card principal:**
-  - ‹ data ›: no modo Dia, tocar na data abre um calendário só com os dias que existem no arquivo.
+  - ‹ data ›: no modo Dia aparece só a data, em letra maior. Tocar nela abre um calendário só com os dias que existem no arquivo. Domingo aparece em vermelho. O dia esperado na base (ontem, pelo relógio do aparelho) aparece em verde forte quando já está no arquivo; se a base estiver atrasada, a data fica na cor normal.
+  - Filtro de regional/cluster: aparece numa faixa larga logo abaixo de "Dependência de Campo" (REGIONAL Sul / CLUSTER Curitiba · Regional Sul), com o ✕ sempre visível para tirar o filtro. Assim um print deixa claro o que está sendo mostrado.
   - Menu "Todos os dias / Só segundas…" (modo Dia): compara segunda com segunda, terça com terça…
   - Dependência em destaque, com a situação, a variação e a distância da mediana, e a régua com a marca da mediana.
   - Gráfico de atividades: com chamada embaixo, sem chamada em cima, linha da Dependência no eixo direito e etiquetas na cor da situação.
   - Gráfico da Dependência, com a mediana tracejada.
   - Atividades, com chamada e sem chamada, com variação.
 - **Regionais:**
-  - "Ordenar" (Atividades / Com chamada / Dependência) fica fora da lista e ordena as regionais e os clusters. Tocar de novo na opção ligada inverte a ordem (↓ maior primeiro / ↑ menor primeiro).
+  - Ordenação (ícone ↓↑, com Atividades / Com chamada / Dependência) fica fora da lista e ordena as regionais e os clusters. Tocar de novo na opção ligada inverte a ordem (↓ maior primeiro / ↑ menor primeiro).
   - "Não identificado" fica sempre no fim.
   - A barrinha horizontal de cada linha acompanha a ordenação. Em Atividades, mostra com chamada e sem chamada. Em Com chamada, só as com chamada. Em Dependência, mostra o valor na cor da situação. A escala é contra o maior da mesma lista.
   - A Dependência fica na coluna da direita, alinhada em todas as linhas, com a variação em p.p. embaixo.

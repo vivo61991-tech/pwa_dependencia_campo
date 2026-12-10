@@ -1,7 +1,7 @@
 /* Painel - Dependência de Campo — app (modelo da Repaginação do Nível de Serviço) */
 (function () {
   'use strict';
-  const APP_VERSION = '2.1.1';
+  const APP_VERSION = '2.2.0';
   const $ = s => document.querySelector(s);
 
   // ---------------- Regras ----------------
@@ -27,6 +27,7 @@
   const diasNoMes = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
   const wdDe = iso => { const [y, m, d] = ymd(iso); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
   const fmtData = iso => { const [y, m, d] = ymd(iso); return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${String(y).slice(2)}`; };
+  const ontem = () => { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const ddmm = iso => { const [, m, d] = ymd(iso); return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`; };
   const fmtDT = ms => new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
   const nomeReg = n => n.replace(/^Regional\s+/i, '');
@@ -38,6 +39,7 @@
     tg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
     cal: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    ord: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/></svg>',
     upA: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   };
   let tt;
@@ -419,8 +421,7 @@
         <div class="lin"><span>Dados até</span><b>${fmtData(D.dataRef)}</b></div>
         <div class="lin"><span>Linhas</span><b>${fmtInt(D.linhas)}</b></div>
         <div class="lin"><span>Total de atividades</span><b>${fmtInt(totAtiv)}</b></div>
-        <div class="lin"><span>Intervalo da base${dias.length ? `<small class="sm">visão por dia: ${fmtData(dias[0].inicio)} a ${fmtData(dias[dias.length - 1].inicio)}</small>` : ''}</span><b>${iniBase ? `${fmtData(iniBase)} a ${fmtData(D.dataRef)}` : '—'}</b></div>
-        <button class="btn sec" data-act="buscar">Buscar dados novos</button></div>` : ''}
+        <div class="lin"><span>Intervalo da base${dias.length ? `<small class="sm">visão por dia: ${fmtData(dias[0].inicio)} a ${fmtData(dias[dias.length - 1].inicio)}</small>` : ''}</span><b>${iniBase ? `${fmtData(iniBase)} a ${fmtData(D.dataRef)}` : '—'}</b></div></div>` : ''}
     </div>`;
   }
   function cardPrincipal(ini, k, meds) {
@@ -437,13 +438,18 @@
     const diasDisp = S.per === 'DIA' ? new Set(lista('DIA').map(p => wdDe(p.inicio))) : null;
     const wdMenu = S.per !== 'DIA' ? '' : `<div class="wdbox"><button class="chip${S.wd >= 0 ? ' on' : ''}" data-act="menu" aria-haspopup="menu" aria-expanded="${S.menu}">${S.wd < 0 ? 'Todos os dias' : 'Só ' + WDP[S.wd]} ${IC.dd}</button>
       ${S.menu ? `<div class="menu" role="menu"><button data-wd="-1" class="${S.wd < 0 ? 'on' : ''}">Todos os dias ${S.wd < 0 ? IC.ck : ''}</button><hr>${[1, 2, 3, 4, 5, 6, 0].filter(w => diasDisp.has(w)).map(w => `<button data-wd="${w}" class="${S.wd === w ? 'on' : ''}">Só ${WDP[w]} ${S.wd === w ? IC.ck : ''}</button>`).join('')}</div>` : ''}</div>`;
-    const tag = S.esc ? `<button class="tagx" data-act="semesc" aria-label="Voltar para todas as regionais">${esc(escNome(S.esc))}<b aria-hidden="true">✕</b></button>` : '';
+    // filtro de regional/cluster: faixa larga logo abaixo do título, com o ✕ sempre visível (fica claro num print)
+    const tag = !S.esc ? '' : `<button class="filtro" data-act="semesc" aria-label="Tirar o filtro e voltar para todas as regionais">
+        <span class="ft"><small>${S.esc.cl ? 'Cluster' : 'Regional'}</small><b>${esc(S.esc.cl || nomeReg(S.esc.reg))}</b>${S.esc.cl ? `<em>Regional ${esc(nomeReg(S.esc.reg))}</em>` : ''}</span>
+        <span class="fx" aria-hidden="true">✕</span></button>`;
     const kv = [['Atividades', v.a, vp && vp.a, 'neu'], ['Com chamada', v.c, vp && vp.c, 'mau'], ['Sem chamada', v.a - v.c, vp && vp.a - vp.c, 'bom']];
     const medTxt = demais();
-    const dTxt = S.per === 'DIA' ? `<button class="d dbt" data-act="cal" aria-label="Escolher o dia no calendário">${esc(rotulo(cur))}<small>${subRotulo(cur, ult)}</small></button>` : `<span class="d">${esc(rotulo(cur))}<small>${subRotulo(cur, ult)}</small></span>`;
+    // modo Dia: só a data, maior. Domingo em vermelho; o dia esperado (ontem), quando já está na base, em verde forte.
+    const corDia = S.per !== 'DIA' ? '' : cur.inicio === ontem() ? ' esperado' : wdDe(cur.inicio) === 0 ? ' dom' : '';
+    const dTxt = S.per === 'DIA' ? `<button class="d dbt${corDia}" data-act="cal" aria-label="${esc(rotulo(cur))}${corDia === ' esperado' ? ' (dia esperado, base em dia)' : ''}: escolher o dia no calendário"><span>${esc(rotulo(cur))}</span></button>` : `<span class="d">${esc(rotulo(cur))}<small>${subRotulo(cur, ult)}</small></span>`;
     return `<section class="card" id="cPrin">
      <div class="ch"><div class="nav"><button class="a" data-act="prev" ${S.sel === 0 ? 'disabled' : ''} aria-label="${unid()} anterior">${IC.l}</button>${dTxt}<button class="a" data-act="next" ${ult ? 'disabled' : ''} aria-label="próximo ${unid()}">${IC.r}</button></div>${wdMenu}</div>
-     <div class="lbl">Dependência de Campo${tag}</div>
+     <div class="lbl">Dependência de Campo</div>${tag}
      <div class="hero"><div class="big num">${pct(dc)}</div><div style="padding-bottom:5px"><span class="pill ${st}">${STXT[st]}</span></div></div>
      <div class="vs">${prev ? `${varDC(dc, dcp)} vs ${esc(vsRotulo(prev))} · ` : ''}${dist == null ? '' : `<b class="${dist <= 0 ? 'up' : 'dn'}">${pp(dist)} ${dist <= 0 ? 'abaixo' : 'acima'} da mediana</b>`}</div>
      <div style="margin-top:10px"><div class="mtrack"><div class="mfill" style="width:${fill}%;background:${COR[st]}"></div>${mk == null ? '' : `<div class="mmark" style="left:${mk}%"></div>`}</div>
@@ -498,7 +504,7 @@
     }).join('');
     const vsTxt = !prev ? '' : antTxt();
     return `<section class="card" id="cRegs"><div class="ch"><h2>Regionais · ${esc(rotuloCurto(cur))}</h2></div>
-      <div class="ordbar"><span class="lbl">Ordenar</span><div class="seg">${ordBtn('ATIV', 'Atividades')}${ordBtn('COM', 'Com chamada')}${ordBtn('DC', 'Dependência')}</div></div>
+      <div class="ordbar"><span class="oic" role="img" aria-label="Ordenar" title="Ordenar">${IC.ord}</span><div class="seg">${ordBtn('ATIV', 'Atividades')}${ordBtn('COM', 'Com chamada')}${ordBtn('DC', 'Dependência')}</div></div>
       <div class="rcab"><span></span><span>${S.ord === 'DC' ? 'Barra: dependência' : S.ord === 'COM' ? 'Barra: com chamada' : 'Barra: atividades'}</span><span>Dep.</span></div>
       ${corpo}
       <div class="hint">Toque no nome para ver a regional ou o cluster no painel inteiro · seta abre os clusters · toque de novo na ordenação para inverter. Cor = situação contra a mediana ${demais()} da própria regional ou cluster${vsTxt ? `; embaixo, a variação contra ${vsTxt} (p.p.)` : ''}.</div></section>`;
