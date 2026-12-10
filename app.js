@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.8.0';
+  const APP_VERSION = '3.8.1';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -737,12 +737,21 @@
     // trava do celular: arrastar no mapa rola a página; segurar meio segundo ativa o mapa (borda roxa); tocar fora desativa
     if (TOQUE) {
       let tm = null, x0 = 0, y0 = 0, engole = false;
-      const cancela = () => { clearTimeout(tm); tm = null; };
+      const cancela = () => { if (tm) { clearTimeout(tm); tm = null; someAviso(1200); } };
+      const limpaSelecao = () => { try { const sel = window.getSelection && getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges(); } catch (e) {} };
+      // segurar o dedo não pode selecionar texto (nomes, rodapé do mapa)
+      document.addEventListener('selectstart', ev => { if (ev.target && ev.target.closest && ev.target.closest('.mapwrap')) ev.preventDefault(); });
       mapEl.addEventListener('touchstart', ev => {
         if (MAPON) return;
-        if (ev.touches.length > 1) { cancela(); avisoMapa('Segure meio segundo no mapa para mexer nele'); return; }
+        if (ev.touches.length > 1) { cancela(); avisoMapa('Segure 1 dedo para ativar o mapa', 'lar'); return; }
         x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; cancela();
-        tm = setTimeout(() => { tm = null; engole = true; setTimeout(() => { engole = false; }, 1500); travaMapa(true); try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} avisoMapa('Mapa ativo · toque fora para voltar a rolar'); }, 500);
+        avisoMapa('Segure para ativar o mapa', 'lar', true);   // aparece já no toque: a pessoa aprende sozinha como ativar
+        tm = setTimeout(() => {
+          tm = null; engole = true; setTimeout(() => { engole = false; }, 1500);
+          travaMapa(true); limpaSelecao();
+          try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
+          avisoMapa('Mapa ativo · toque fora para sair', 'ver');
+        }, 500);
       }, { passive: true });
       mapEl.addEventListener('touchmove', ev => { if (tm && Math.hypot(ev.touches[0].clientX - x0, ev.touches[0].clientY - y0) > 10) cancela(); }, { passive: true });
       mapEl.addEventListener('touchend', cancela, { passive: true });
@@ -764,12 +773,17 @@
     const w = mapEl.closest('.mapwrap');
     if (w) { w.classList.toggle('ativo', TOQUE && MAPON); w.classList.toggle('travado', TOQUE && !MAPON); }
   }
-  function avisoMapa(txt) {
+  // cápsula de aviso no alto do mapa: laranja = como ativar; verde = ativado
+  function avisoMapa(txt, cor, fica) {
     const w = mapEl.closest('.mapwrap'); if (!w) return;
     let a = w.querySelector('.maviso');
-    if (!a) { a = document.createElement('div'); a.className = 'maviso'; a.setAttribute('role', 'status'); w.appendChild(a); }
-    a.textContent = txt; a.classList.remove('some'); void a.offsetWidth; a.classList.add('mostra');
-    clearTimeout(a._t); a._t = setTimeout(() => a.classList.add('some'), 1600);
+    if (!a) { a = document.createElement('div'); a.setAttribute('role', 'status'); w.appendChild(a); }
+    a.className = 'maviso ' + (cor || 'lar'); a.textContent = txt; void a.offsetWidth; a.classList.add('mostra');
+    clearTimeout(a._t); if (!fica) a._t = setTimeout(() => a.classList.add('some'), 1600);
+  }
+  function someAviso(ms) {
+    const a = document.querySelector('.mapwrap .maviso.lar.mostra'); if (!a) return;
+    clearTimeout(a._t); a._t = setTimeout(() => a.classList.add('some'), ms);
   }
   // cor da borda: a própria cor da bolinha, mais escura
   const escurecer = (hex, f = .38) => { const n = parseInt(hex.slice(1), 16), c = x => Math.round(x * (1 - f)); return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(c).map(x => x.toString(16).padStart(2, '0')).join(''); };

@@ -224,12 +224,13 @@ td small.ate2{display:block;line-height:1.1}
 /* localidade (mapa) */
 .seg.modo{margin:0 0 10px}
 .mapwrap{position:relative;z-index:0;isolation:isolate;border-radius:14px;overflow:hidden;border:1px solid var(--p100);background:#cbb6e4;transition:border-color .2s,box-shadow .2s}
-.mapwrap.travado .mapa{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.mapwrap,.mapwrap *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .mapwrap.ativo{border-color:var(--p700);box-shadow:0 0 0 2px var(--p700)}
-.maviso{position:absolute;left:56px;right:10px;top:10px;z-index:1000;transform:translateY(-6px);opacity:0;pointer-events:none;background:rgba(52,20,78,.9);color:#fff;font-size:12px;font-weight:700;line-height:1.3;padding:7px 11px;border-radius:14px;text-align:center;transition:opacity .2s,transform .2s}
-path.leaflet-interactive:focus{outline:none}
-.maviso.mostra{opacity:1;transform:none}
-.maviso.mostra.some{opacity:0;transform:translateY(-6px);transition:opacity .5s,transform .5s}
+.maviso{position:absolute;left:50%;top:10px;z-index:1000;transform:translate(-50%,-6px);opacity:0;pointer-events:none;color:#fff;font-size:12.5px;font-weight:800;line-height:1;padding:8px 13px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:opacity .2s,transform .2s,background-color .2s}
+.maviso.lar{background:#e86f00}
+.maviso.ver{background:#4c8a0a}
+.maviso.mostra{opacity:1;transform:translate(-50%,0)}
+.maviso.mostra.some{opacity:0;transform:translate(-50%,-6px);transition:opacity .5s,transform .5s}
 .mapa{height:380px;width:100%;background:#f3eff8}
 .mapa{background:#cbb6e4}
 .leaflet-container{font:inherit}
@@ -383,5 +384,5 @@ body:not(.pg-painel) .sub{position:static}
 <script src="leaflet.js?v=1.9.4"></script>
 <script src="municipios.js?v=1"></script>
 <script src="mapa-base.js?v=1"></script>
-<script src="app.js?v=3.8.0"></script>
+<script src="app.js?v=3.8.1"></script>
 </body></html>
