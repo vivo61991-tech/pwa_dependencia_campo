@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Dependência de Campo</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png?v=2">
 <link rel="stylesheet" href="leaflet.css?v=1.9.4">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png?v=2">
 <style>
 :root{
   --p50:#f6f1fa; --p100:#ebe0f4; --p200:#d5bfe7; --p300:#b48fd3; --p500:#8549b5; --p700:#642A90; --p800:#52227a; --p900:#3a1658;
@@ -223,7 +223,13 @@ td small.ate2{display:block;line-height:1.1}
 .bnav button.on svg circle.in{fill:var(--p50);stroke:var(--p50)}
 /* localidade (mapa) */
 .seg.modo{margin:0 0 10px}
-.mapwrap{position:relative;z-index:0;isolation:isolate;border-radius:14px;overflow:hidden;border:1px solid var(--p100);background:#cbb6e4}
+.mapwrap{position:relative;z-index:0;isolation:isolate;border-radius:14px;overflow:hidden;border:1px solid var(--p100);background:#cbb6e4;transition:border-color .2s,box-shadow .2s}
+.mapwrap.travado .mapa{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.mapwrap.ativo{border-color:var(--p700);box-shadow:0 0 0 2px var(--p700)}
+.maviso{position:absolute;left:56px;right:10px;top:10px;z-index:1000;transform:translateY(-6px);opacity:0;pointer-events:none;background:rgba(52,20,78,.9);color:#fff;font-size:12px;font-weight:700;line-height:1.3;padding:7px 11px;border-radius:14px;text-align:center;transition:opacity .2s,transform .2s}
+path.leaflet-interactive:focus{outline:none}
+.maviso.mostra{opacity:1;transform:none}
+.maviso.mostra.some{opacity:0;transform:translateY(-6px);transition:opacity .5s,transform .5s}
 .mapa{height:380px;width:100%;background:#f3eff8}
 .mapa{background:#cbb6e4}
 .leaflet-container{font:inherit}
@@ -377,5 +383,5 @@ body:not(.pg-painel) .sub{position:static}
 <script src="leaflet.js?v=1.9.4"></script>
 <script src="municipios.js?v=1"></script>
 <script src="mapa-base.js?v=1"></script>
-<script src="app.js?v=3.7.1"></script>
+<script src="app.js?v=3.8.0"></script>
 </body></html>

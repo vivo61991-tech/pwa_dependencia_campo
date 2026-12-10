@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.7.1';
+  const APP_VERSION = '3.8.0';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -734,6 +734,42 @@
     MAPL = L.layerGroup().addTo(MAP);
     MAP.on('tileerror', () => { const a = document.getElementById('mapaNet'); if (a) a.hidden = false; });
     if (typeof ResizeObserver !== 'undefined') { let t = null; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => MAP && MAP.invalidateSize(), 120); }).observe(mapEl); }
+    // trava do celular: arrastar no mapa rola a página; segurar meio segundo ativa o mapa (borda roxa); tocar fora desativa
+    if (TOQUE) {
+      let tm = null, x0 = 0, y0 = 0, engole = false;
+      const cancela = () => { clearTimeout(tm); tm = null; };
+      mapEl.addEventListener('touchstart', ev => {
+        if (MAPON) return;
+        if (ev.touches.length > 1) { cancela(); avisoMapa('Segure meio segundo no mapa para mexer nele'); return; }
+        x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; cancela();
+        tm = setTimeout(() => { tm = null; engole = true; setTimeout(() => { engole = false; }, 1500); travaMapa(true); try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} avisoMapa('Mapa ativo · toque fora para voltar a rolar'); }, 500);
+      }, { passive: true });
+      mapEl.addEventListener('touchmove', ev => { if (tm && Math.hypot(ev.touches[0].clientX - x0, ev.touches[0].clientY - y0) > 10) cancela(); }, { passive: true });
+      mapEl.addEventListener('touchend', cancela, { passive: true });
+      mapEl.addEventListener('touchcancel', cancela, { passive: true });
+      mapEl.addEventListener('contextmenu', ev => ev.preventDefault());
+      // o toque que ativou o mapa não vale como clique (não filtra o círculo que estava embaixo do dedo)
+      mapEl.addEventListener('click', ev => { if (engole) { engole = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
+      document.addEventListener('pointerdown', ev => { if (MAPON && !(ev.target.closest && ev.target.closest('.mapwrap'))) travaMapa(false); }, true);
+    }
+    travaMapa(false);
+  }
+  let MAPON = false;
+  const TOQUE = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
+  function travaMapa(on) {
+    MAPON = !!on;
+    if (!MAP) return;
+    const livre = !TOQUE || MAPON;
+    for (const h of [MAP.dragging, MAP.touchZoom]) livre ? h.enable() : h.disable();
+    const w = mapEl.closest('.mapwrap');
+    if (w) { w.classList.toggle('ativo', TOQUE && MAPON); w.classList.toggle('travado', TOQUE && !MAPON); }
+  }
+  function avisoMapa(txt) {
+    const w = mapEl.closest('.mapwrap'); if (!w) return;
+    let a = w.querySelector('.maviso');
+    if (!a) { a = document.createElement('div'); a.className = 'maviso'; a.setAttribute('role', 'status'); w.appendChild(a); }
+    a.textContent = txt; a.classList.remove('some'); void a.offsetWidth; a.classList.add('mostra');
+    clearTimeout(a._t); a._t = setTimeout(() => a.classList.add('some'), 1600);
   }
   // cor da borda: a própria cor da bolinha, mais escura
   const escurecer = (hex, f = .38) => { const n = parseInt(hex.slice(1), 16), c = x => Math.round(x * (1 - f)); return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(c).map(x => x.toString(16).padStart(2, '0')).join(''); };
@@ -809,7 +845,7 @@
         return `<button data-mapgrupo="${esc(k)}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${esc(nome)}" title="${esc(nome)}"><i style="background:${ck};box-shadow:inset 0 0 0 .8px ${escurecer(ck)}"></i><b>${esc(sig)}</b>${norm(sig) === norm(nome) ? '' : `<span class="nmc"><span>${esc(nome)}</span></span>`}</button>`;
       }).join('')}</div>
       ${S.mapMet === 'VAR' ? `<div class="legst"><span><i style="background:${COR_ST.ok}"></i>Normal</span><span><i style="background:${COR_ST.warn}"></i>Em atenção</span><span><i style="background:${COR_ST.bad}"></i>Crítico</span></div>` : ''}
-      ${explica('mp', `Cada ${modo === 'R' ? 'cluster' : 'cidade'} é um círculo${S.mapMet === 'VAR' ? ` na cor da sua situação em ${esc(rotuloCurto(P[S.sel]))} (contra a mediana ${demais()} dele mesmo); o tamanho acompanha as atividades. Troque a data para ver a situação mudando` : ` na cor ${modo === 'R' ? 'da sua regional' : 'do seu estado'}; o tamanho acompanha ${S.mapMet === 'COM' ? 'as atividades com chamada' : S.mapMet === 'DC' ? 'a dependência' : 'o número de atividades'} de ${esc(rotuloCurto(P[S.sel]))}`}. Escolher o que mostrar também ordena a lista de baixo (a ordenação da lista continua livre). Toque numa sigla ou numa linha da lista para filtrar o mapa (toque de novo ou em Ver tudo para voltar); toque num círculo para ver os números.`)}
+      ${explica('mp', `Cada ${modo === 'R' ? 'cluster' : 'cidade'} é um círculo${S.mapMet === 'VAR' ? ` na cor da sua situação em ${esc(rotuloCurto(P[S.sel]))} (contra a mediana ${demais()} dele mesmo); o tamanho acompanha as atividades. Troque a data para ver a situação mudando` : ` na cor ${modo === 'R' ? 'da sua regional' : 'do seu estado'}; o tamanho acompanha ${S.mapMet === 'COM' ? 'as atividades com chamada' : S.mapMet === 'DC' ? 'a dependência' : 'o número de atividades'} de ${esc(rotuloCurto(P[S.sel]))}`}. Escolher o que mostrar também ordena a lista de baixo (a ordenação da lista continua livre).${TOQUE ? ' No celular, arrastar em cima do mapa rola a página; para mexer no mapa, segure meio segundo nele (a borda fica roxa) e toque fora para voltar a rolar.' : ''} Toque numa sigla ou numa linha da lista para filtrar o mapa (toque de novo ou em Ver tudo para voltar); toque num círculo para ver os números.`)}
     </section>`;
   }
   function desenharLista() {
@@ -1049,6 +1085,7 @@
       m.innerHTML = cardMapa() + cardLista(S.mapModo, S.mapSel, corDe(S.mapModo), 'O mapa e a lista filtram um ao outro: toque num nome aqui, numa sigla ou num círculo do mapa · seta abre ' + (S.mapModo === 'R' ? 'os clusters' : 'as cidades'), S.mapSel) + rod;
       $('#mapSlot').replaceWith(mapEl);
       iniciarMapa();
+      travaMapa(MAPON);
       if (MAP) { MAP.invalidateSize(); desenharMapa(); }
       // a sigla escolhida abre o nome inteiro com animação (os outros vão se ajustando)
       if (S.mapAnima) { S.mapAnima = false; const ch = document.querySelector('.mleg2 button.on'); if (ch) { ch.classList.remove('on'); requestAnimationFrame(() => requestAnimationFrame(() => ch.classList.add('on'))); } }
@@ -1083,7 +1120,7 @@
       return;
     }
     if (!D && d.act !== 'buscar') return;
-    if (d.pg) { if (S.pg !== d.pg) { S.ordPg[S.pg] = { ord: S.ord, dir: S.dir }; S.pg = d.pg; Object.assign(S, S.ordPg[d.pg] || (d.pg === 'mapa' ? { ord: S.mapMet === 'VAR' ? 'DC' : S.mapMet, dir: -1 } : { ord: 'ATIV', dir: -1 })); S.menu = false; S.pqAberta = false; render(true); scrollTo(0, 0); } return; }
+    if (d.pg) { if (S.pg !== d.pg) { if (d.pg !== 'mapa') MAPON = false; S.ordPg[S.pg] = { ord: S.ord, dir: S.dir }; S.pg = d.pg; Object.assign(S, S.ordPg[d.pg] || (d.pg === 'mapa' ? { ord: S.mapMet === 'VAR' ? 'DC' : S.mapMet, dir: -1 } : { ord: 'ATIV', dir: -1 })); S.menu = false; S.pqAberta = false; render(true); scrollTo(0, 0); } return; }
     if (d.per) { if (S.per !== d.per) { S.per = d.per; S.wd = -1; reinicia(); render(true); } return; }
     if (d.wd != null) { const w = +d.wd; S.menu = false; if (w !== S.wd) { S.wd = w; reinicia(); render(true); } else manter(() => {}); return; }
     if (d.act === 'menu') { manter(() => { S.menu = !S.menu; }); return; }
