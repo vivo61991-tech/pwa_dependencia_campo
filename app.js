@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.7.0';
+  const APP_VERSION = '3.7.1';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -609,7 +609,7 @@
        <div class="leg"><span><i style="background:${COM}"></i>com chamada</span><span><i style="background:${SEM}"></i>sem chamada</span><span><svg width="22" height="10" style="vertical-align:-1px;margin-right:4px"><path d="M1,7 C6,7 7,3 11,3 S16,7 21,6" fill="none" stroke="${LINHA}" stroke-width="2.4" stroke-linecap="round"/><circle cx="11" cy="5" r="3.2" fill="#fff" stroke="${LINHA}" stroke-width="2"/></svg>Dependência (eixo à direita)</span>${temParcial ? legParc : ''}</div></div>
      <div class="divi"><div class="lbl"><span>Dependência ${porUnid()}</span></div>${chartDC(ini, k, meds)}
        <div class="leg"><span><i style="background:#99CC33"></i>Normal</span><span><i style="background:#FF9901"></i>Em atenção</span><span><i style="background:#EC357D"></i>Crítico</span><span>- - mediana ${demais()}</span>${temParcial ? legParc : ''}</div>
-       <div class="hint">Normal = na mediana ou abaixo · Em atenção = até ${Math.round(ATENCAO * 100)}% acima · Crítico = mais de ${Math.round(ATENCAO * 100)}% acima. Toque numa coluna${S.pg === 'painel' ? ' ou numa linha da tabela' : ''}, ou use ‹ ›, para trocar ${S.per === 'MES' ? 'o mês' : S.per === 'SEMANA' ? 'a semana' : 'o dia'}${S.per === 'DIA' ? ' (ou toque na data para abrir o calendário)' : ''}. A data vale para as 3 páginas.</div></div>
+       ${explica('dc', `Normal = na mediana ou abaixo · Em atenção = até ${Math.round(ATENCAO * 100)}% acima · Crítico = mais de ${Math.round(ATENCAO * 100)}% acima. Toque numa coluna${S.pg === 'painel' ? ' ou numa linha da tabela' : ''}, ou use ‹ ›, para trocar ${S.per === 'MES' ? 'o mês' : S.per === 'SEMANA' ? 'a semana' : 'o dia'}${S.per === 'DIA' ? ' (ou toque na data para abrir o calendário)' : ''}. A data vale para as 3 páginas.`)}</div>
      <div class="divi"><div class="stats">${kv.map(([kk, a, b, tp]) => `<div class="st"><div class="k">${kk}</div><div class="v num">${fmtInt(a)}</div><div class="x">${prev ? varQ(a, b, completos, tp) : '<span class="neu">—</span>'}</div></div>`).join('')}</div></div>
     </section>`;
     ESC = null;
@@ -669,7 +669,7 @@
       <div class="rcab"><span></span><span>${S.ord === 'DC' ? 'Barra: dependência' : S.ord === 'COM' ? 'Barra: com chamada' : 'Barra: atividades'}</span><span>Dep.</span></div>
       ${fg != null ? `<div class="lfiltro"><b>Filtrado pelo mapa: ${esc(nomeDe(foco))}</b><button class="chip" data-act="mapall">Ver tudo ✕</button></div>` : ''}
       ${corpo ? (fg != null ? `<div class="grpsel">${corpo}</div>` : corpo) : '<div class="hint">Sem atividades nesta data para o filtro escolhido.</div>'}
-      <div class="hint">${dica} · toque de novo na ordenação para inverter. Cor = situação contra a mediana ${demais()} da própria ${modo === 'R' ? 'regional ou cluster' : 'UF ou cidade'}${vsTxt ? `; embaixo, a variação contra ${vsTxt} (p.p.)` : ''}.</div></section>`;
+      ${explica('ls', `${dica} · toque de novo na ordenação para inverter. Cor = situação contra a mediana ${demais()} da própria ${modo === 'R' ? 'regional ou cluster' : 'UF ou cidade'}${vsTxt ? `; embaixo, a variação contra ${vsTxt} (p.p.)` : ''}.`)}</section>`;
   }
 
   function cardTabela(ini, k, meds) {
@@ -687,7 +687,7 @@
     ESC = null;
     return `<section class="card"><div class="ch"><h2>${nome}${S.wd >= 0 && S.per === 'DIA' ? ' · só ' + WDP[S.wd] : ''}</h2><button class="chip" data-act="todos">${S.todos ? 'Ver menos' : `Ver todos (${P.length})`} ${S.todos ? '' : IC.r}</button></div>
       <table><thead><tr><th>${S.per === 'DIA' ? 'Dia' : S.per === 'SEMANA' ? 'Semana' : 'Mês'}</th>${S.per === 'DIA' ? '' : '<th>Dias</th>'}<th>Ativ.</th><th>Var.</th><th>Dep.</th><th>Var. Dep.</th></tr></thead><tbody>${lin}</tbody></table>
-      <div class="hint">Var. = variação das atividades (%) · Var. Dep. = em pontos percentuais; sempre contra ${antTxt()}.${S.per === 'DIA' ? '' : ` Dias = dias com dados ${S.per === 'SEMANA' ? 'da semana (seg a dom)' : 'do mês'}. * ${S.per === 'SEMANA' ? 'semana parcial' : 'mês parcial'} (sem variação de atividades).`}</div></section>`;
+      ${explica('tb', `Var. = variação das atividades (%) · Var. Dep. = em pontos percentuais; sempre contra ${antTxt()}.${S.per === 'DIA' ? '' : ` Dias = dias com dados ${S.per === 'SEMANA' ? 'da semana (seg a dom)' : 'do mês'}. * ${S.per === 'SEMANA' ? 'semana parcial' : 'mês parcial'} (sem variação de atividades).`}`)}</section>`;
   }
 
   // ---------------- página Localidade (mapa) ----------------
@@ -809,7 +809,7 @@
         return `<button data-mapgrupo="${esc(k)}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${esc(nome)}" title="${esc(nome)}"><i style="background:${ck};box-shadow:inset 0 0 0 .8px ${escurecer(ck)}"></i><b>${esc(sig)}</b>${norm(sig) === norm(nome) ? '' : `<span class="nmc"><span>${esc(nome)}</span></span>`}</button>`;
       }).join('')}</div>
       ${S.mapMet === 'VAR' ? `<div class="legst"><span><i style="background:${COR_ST.ok}"></i>Normal</span><span><i style="background:${COR_ST.warn}"></i>Em atenção</span><span><i style="background:${COR_ST.bad}"></i>Crítico</span></div>` : ''}
-      <div class="hint">Cada ${modo === 'R' ? 'cluster' : 'cidade'} é um círculo${S.mapMet === 'VAR' ? ` na cor da sua situação em ${esc(rotuloCurto(P[S.sel]))} (contra a mediana ${demais()} dele mesmo); o tamanho acompanha as atividades. Troque a data para ver a situação mudando` : ` na cor ${modo === 'R' ? 'da sua regional' : 'do seu estado'}; o tamanho acompanha ${S.mapMet === 'COM' ? 'as atividades com chamada' : S.mapMet === 'DC' ? 'a dependência' : 'o número de atividades'} de ${esc(rotuloCurto(P[S.sel]))}`}. Escolher o que mostrar também ordena a lista de baixo (a ordenação da lista continua livre). Toque numa sigla ou numa linha da lista para filtrar o mapa (toque de novo ou em Ver tudo para voltar); toque num círculo para ver os números.</div>
+      ${explica('mp', `Cada ${modo === 'R' ? 'cluster' : 'cidade'} é um círculo${S.mapMet === 'VAR' ? ` na cor da sua situação em ${esc(rotuloCurto(P[S.sel]))} (contra a mediana ${demais()} dele mesmo); o tamanho acompanha as atividades. Troque a data para ver a situação mudando` : ` na cor ${modo === 'R' ? 'da sua regional' : 'do seu estado'}; o tamanho acompanha ${S.mapMet === 'COM' ? 'as atividades com chamada' : S.mapMet === 'DC' ? 'a dependência' : 'o número de atividades'} de ${esc(rotuloCurto(P[S.sel]))}`}. Escolher o que mostrar também ordena a lista de baixo (a ordenação da lista continua livre). Toque numa sigla ou numa linha da lista para filtrar o mapa (toque de novo ou em Ver tudo para voltar); toque num círculo para ver os números.`)}
     </section>`;
   }
   function desenharLista() {
@@ -848,11 +848,11 @@
     const ph = { R: 'Digite o nome da regional', C: 'Digite o nome do cluster', U: 'Digite o estado ou a sigla', M: 'Digite o nome da cidade', E: 'Digite o nome ou o código do escritório', A: 'Digite o código ou o nome do AT' }[t];
     // retrátil: fechada fica só o cabeçalho com a lupa à direita; aberta fica como sempre foi
     if (!S.pqCaixa) return `<section class="card fech" id="cPesq"><button class="ch pqab" data-act="pqabre" aria-expanded="false" aria-label="Abrir a pesquisa"><h2>Pesquisar</h2><span class="lupa">${IC.lupa}</span></button></section>`;
-    return `<section class="card" id="cPesq"><div class="ch"><button class="pqab" data-act="pqfecha" aria-expanded="true" aria-label="Fechar a pesquisa"><h2>Pesquisar</h2></button>${!S.pq && !S.pqAberta ? infoBtn('pq') : ''}</div>
+    return `<section class="card" id="cPesq"><div class="ch"><button class="pqab" data-act="pqfecha" aria-expanded="true" aria-label="Fechar a pesquisa"><h2>Pesquisar</h2></button></div>
       <div class="tipos" role="tablist" aria-label="O que pesquisar">${TIPOS_PQ.map(x => `<button data-pqtipo="${x}" class="${t === x ? 'on' : ''}" aria-pressed="${t === x}">${TIPO_NOME[x]}</button>`).join('')}</div>
       <div class="busca">${IC.lupa}<input id="qBusca" type="search" inputmode="search" autocomplete="off" placeholder="${ph}" value="${esc(S.pqTexto)}" aria-label="${ph}">${S.pqTexto ? '<button class="limpa" data-act="pqlimpa" aria-label="Apagar a pesquisa">✕</button>' : ''}</div>
       <div id="resBox">${S.pqAberta ? resultados() : ''}</div>
-      ${!S.pq && !S.pqAberta ? infoTxt('pq', 'Escolha o tipo e digite: a lista vai filtrando. Sem nada escolhido, a análise abaixo mostra todas as regionais.') : ''}
+      ${!S.pq && !S.pqAberta ? explica('pq', 'Escolha o tipo e digite: a lista vai filtrando. Sem nada escolhido, a análise abaixo mostra todas as regionais.') : ''}
     </section>`;
   }
 
@@ -929,15 +929,18 @@
     const larg = n === 1 ? iw : iw / (n - 1);
     for (let i = 0; i < n; i++) s += `<rect class="col" data-i="${o + i}" x="${x(i) - larg / 2}" y="0" width="${larg}" height="${H}" fill="transparent"><title>${esc(rotulo(P[o + i]))}</title></rect>`;
     const cap = S.per !== 'DIA' ? '' : `<span class="evn" role="group" aria-label="Quantos dias mostrar">${[7, 15, 30, 60].map(k => `<button data-evn="${k}" class="${S.evN === k ? 'on' : ''}" aria-pressed="${S.evN === k}">${k}</button>`).join('')}<em>dias</em></span>`;
-    return `<section class="card" id="cEvol"><div class="ch"><h2>Evolução${S.per === 'DIA' ? '' : ` · ${n} ${UN()[1]}`}${S.wd >= 0 && S.per === 'DIA' ? ' (só ' + WDP[S.wd] + ')' : ''}${infoBtn('ev')}</h2>${cap}</div>
+    return `<section class="card" id="cEvol"><div class="ch"><h2>Evolução${S.per === 'DIA' ? '' : ` · ${n} ${UN()[1]}`}${S.wd >= 0 && S.per === 'DIA' ? ' (só ' + WDP[S.wd] + ')' : ''}</h2>${cap}</div>
       <svg class="chart" viewBox="0 0 ${W2} ${H}" role="img" aria-label="Evolução da Dependência">${s}</svg>
       <div class="leg"><span><i style="background:#99CC33"></i>Normal</span><span><i style="background:#FF9901"></i>Em atenção</span><span><i style="background:#EC357D"></i>Crítico</span><span>- - mediana do período ${pct(medG)}</span></div>
-      ${infoTxt('ev', `Cada ponto é a Dependência de um ${UN()[0]}. Toque num ponto para escolher a data (vale para as 3 páginas).${S.per === 'DIA' ? ' Escolha 7, 15, 30 ou 60 dias para ver mais perto ou mais longe; com a data escolhida antes da janela, ela anda até a data.' : ''}`)}</section>`;
+      ${explica('ev', `Cada ponto é a Dependência de um ${UN()[0]}. Toque num ponto para escolher a data (vale para as 3 páginas).${S.per === 'DIA' ? ' Escolha 7, 15, 30 ou 60 dias para ver mais perto ou mais longe; com a data escolhida antes da janela, ela anda até a data.' : ''}`)}</section>`;
   }
   // calendário de calor: cada quadradinho é um período, na cor da situação
   // ícone de informação (bolinha roxa com i): o texto explicativo fica escondido e abre/fecha ao tocar
-  const infoBtn = id => `<button class="ib${S.info.has(id) ? ' on' : ''}" data-info="${id}" aria-expanded="${S.info.has(id)}" aria-label="${S.info.has(id) ? 'Fechar' : 'Abrir'} a explicação" title="Explicação">i</button>`;
-  const infoTxt = (id, html) => S.info.has(id) ? `<div class="hint dobra">${html}</div>` : '';
+  // fica no lugar do texto: fechado mostra só o i; aberto, o texto aparece ali do lado, onde a pessoa tocou
+  function explica(id, html) {
+    const ab = S.info.has(id);
+    return `<div class="info${ab ? ' ab' : ''}"><button class="ib${ab ? ' on' : ''}" data-info="${id}" aria-expanded="${ab}" aria-label="${ab ? 'Fechar' : 'Abrir'} a explicação" title="${ab ? 'Fechar' : 'Ver'} a explicação">i</button>${ab ? `<div class="hint dobra">${html}</div>` : ''}</div>`;
+  }
   const MESF = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   function cardCalor(e, meds) {
     ESC = e;
@@ -1013,8 +1016,8 @@
     const rp = p => p.tipo === 'DIA' ? `${+p.inicio.slice(8, 10)}/${MES[+p.inicio.slice(5, 7) - 1]}` : rotuloCurto(p);
     const pIni = hist[0].p, pFim = P[ate];
     const perTxt = pIni === pFim ? rp(pFim) : `${rp(pIni)} a ${rp(pFim)}`;
-    return `<section class="card" id="cAnal"><div class="ch"><h2>Análise${infoBtn('an')}</h2><span class="aper" aria-label="Período da análise: ${esc(perTxt)}">${esc(perTxt)}</span></div><div class="ans">${cards.join('')}</div>
-      ${infoTxt('an', `Período da análise: do primeiro ${u1} do arquivo até ${esc(curto(P[ate]))}, a data escolhida${S.wd >= 0 && S.per === 'DIA' ? ` (só ${WDP[S.wd]})` : ''}; tocar noutro ponto da evolução muda o fim do período. Verde = normal · laranja = atenção · rosa = crítico.`)}</section>`;
+    return `<section class="card" id="cAnal"><div class="ch"><h2>Análise</h2><span class="aper" aria-label="Período da análise: ${esc(perTxt)}">${esc(perTxt)}</span></div><div class="ans">${cards.join('')}</div>
+      ${explica('an', `Período da análise: do primeiro ${u1} do arquivo até ${esc(curto(P[ate]))}, a data escolhida${S.wd >= 0 && S.per === 'DIA' ? ` (só ${WDP[S.wd]})` : ''}; tocar noutro ponto da evolução muda o fim do período. Verde = normal · laranja = atenção · rosa = crítico.`)}</section>`;
   }
 
   // ---------------- desenho ----------------
