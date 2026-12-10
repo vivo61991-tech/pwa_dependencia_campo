@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.2.0';
+  const APP_VERSION = '3.3.0';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -194,7 +194,7 @@
     per: 'DIA', wd: -1, sel: null, fim: null, alvo: null, menu: false,   // período: o MESMO nas 3 páginas
     esc: null,                                     // filtro do painel: { t: 'R' | 'C', k }
     abertas: new Set(), ord: 'ATIV', dir: -1, todos: false, faixa: false,
-    mapModo: 'R', mapSel: null, mapFit: true, geoAv: false,      // localidade: R = regionais/clusters · U = estados/cidades
+    mapModo: 'R', mapSel: null, mapFit: true,      // localidade: R = regionais/clusters · U = estados/cidades
     pqTipo: 'R', pqTexto: '', pq: null, pqAberta: false,   // pesquisa
   };
   let P = [];
@@ -228,7 +228,7 @@
   const NOME_UF = { RO: 'Rondônia', AC: 'Acre', AM: 'Amazonas', RR: 'Roraima', PA: 'Pará', AP: 'Amapá', TO: 'Tocantins', MA: 'Maranhão', PI: 'Piauí', CE: 'Ceará', RN: 'Rio Grande do Norte', PB: 'Paraíba', PE: 'Pernambuco', AL: 'Alagoas', SE: 'Sergipe', BA: 'Bahia', MG: 'Minas Gerais', ES: 'Espírito Santo', RJ: 'Rio de Janeiro', SP: 'São Paulo', PR: 'Paraná', SC: 'Santa Catarina', RS: 'Rio Grande do Sul', MS: 'Mato Grosso do Sul', MT: 'Mato Grosso', GO: 'Goiás', DF: 'Distrito Federal' };
   // ---------------- posição no mapa: conferida antes de usar ----------------
   // Caixa (lat mín, lat máx, lon mín, lon máx) de cada UF, com folga: uma cidade fora da caixa do seu estado
-  // está com a posição errada na base.
+  // não tem a posição usada no mapa.
   const CAIXA_UF = { AC: [-11.15, -7.1, -74, -66.6], AL: [-10.5, -8.8, -38.25, -35.15], AP: [-1.25, 4.45, -54.9, -49.85], AM: [-9.85, 2.25, -73.8, -56.1], BA: [-18.35, -8.5, -46.65, -37.3], CE: [-7.9, -2.75, -41.45, -37.25], DF: [-16.05, -15.5, -48.3, -47.3], ES: [-21.3, -17.9, -41.9, -39.65], GO: [-19.5, -12.4, -53.25, -45.9], MA: [-10.3, -1, -48.8, -41.8], MT: [-18.05, -7.35, -61.65, -50.2], MS: [-24.1, -17.15, -58.2, -50.9], MG: [-22.95, -14.2, -51.05, -39.85], PA: [-9.85, 2.6, -58.9, -46.05], PB: [-8.3, -6, -38.8, -34.8], PR: [-26.75, -22.5, -54.65, -48], PE: [-9.5, -7.25, -41.4, -34.8], PI: [-10.95, -2.7, -45.95, -40.35], RJ: [-23.4, -20.75, -44.9, -40.95], RN: [-6.99, -4.8, -38.6, -34.95], RS: [-33.75, -27.05, -57.65, -49.7], RO: [-13.7, -7.95, -66.85, -59.75], RR: [-1.6, 5.3, -64.85, -58.85], SC: [-29.4, -25.95, -53.85, -48.3], SP: [-25.35, -19.75, -53.15, -44.15], SE: [-11.6, -9.5, -38.25, -36.4], TO: [-13.5, -5.15, -50.75, -45.7] };
   const naUF = (uf, lat, lon) => { const b = CAIXA_UF[uf]; return !!b && lat != null && lon != null && lat >= b[0] - .35 && lat <= b[1] + .35 && lon >= b[2] - .35 && lon <= b[3] + .35; };
   const normMun = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’`´]/g, '').replace(/[-\s]+/g, ' ').trim();
@@ -510,7 +510,7 @@
   function abrirCal() {
     if (document.getElementById('calBg') || S.per !== 'DIA') return;
     const dias = lista('DIA'); if (!dias.length) return;
-    const disp = new Set(dias.map(p => p.inicio)), atual = P[S.sel] ? P[S.sel].inicio : dias[dias.length - 1].inicio;
+    const disp = new Set(dias.filter(p => S.wd < 0 || wdDe(p.inicio) === S.wd).map(p => p.inicio)), atual = P[S.sel] ? P[S.sel].inicio : dias[dias.length - 1].inicio;
     const minM = dias[0].inicio.slice(0, 7), maxM = dias[dias.length - 1].inicio.slice(0, 7);
     let mesV = atual.slice(0, 7);
     const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'calBg';
@@ -526,7 +526,7 @@
         <div class="caltop"><h3>Escolher o dia</h3><button class="calx" data-calx="1">✕ Fechar</button></div>
         <div class="calnav"><button class="a" data-calm="-1" ${mesV <= minM ? 'disabled' : ''} aria-label="Mês anterior">${IC.l}</button><b>${MESES_NOME[m - 1]} ${y}</b><button class="a" data-calm="1" ${mesV >= maxM ? 'disabled' : ''} aria-label="Próximo mês">${IC.r}</button></div>
         <div class="calg">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((x, i) => `<i class="${i === 0 ? 'dom' : ''}">${x}</i>`).join('')}${cel}</div>
-        <div class="hint">Só os dias com dados: ${fmtData(dias[0].inicio)} a ${fmtData(dias[dias.length - 1].inicio)}.${S.wd >= 0 ? ` Escolher um dia que não é ${WDL[S.wd]} desliga o filtro de dia da semana.` : ''}</div></div>`;
+        <div class="hint">${S.wd >= 0 ? `Só ${WDP[S.wd]} (filtro "Só ${WDP[S.wd]}" ligado)` : 'Só os dias com dados'}: ${fmtData(dias[0].inicio)} a ${fmtData(dias[dias.length - 1].inicio)}.</div></div>`;
     };
     const fechar = () => { bg.remove(); document.removeEventListener('keydown', tecla); };
     const tecla = e => { if (e.key === 'Escape') fechar(); };
@@ -706,7 +706,7 @@
   const mapEl = document.createElement('div'); mapEl.id = 'mapa'; mapEl.className = 'mapa';
   // mapa próprio: mar roxinho, estados brancos com divisa roxa, países vizinhos em lilás bem claro.
   // Funciona sem internet; com internet, os nomes das cidades (Esri) aparecem por cima.
-  const MAR = '#cbb6e4', TERRA = '#ffffff', VIZINHO = '#efe9f6', DIVISA_COR = '#8549b5';
+  const MAR = '#cbb6e4', TERRA = '#ffffff', VIZINHO = '#efe9f6', DIVISA_COR = '#c4ade0';
   let MAPUF = null;
   function iniciarMapa() {
     if (MAP || typeof L === 'undefined') return;
@@ -719,7 +719,7 @@
     const B = window.MAPA_BASE;
     if (B) {
       L.geoJSON(B.viz, { pane: 'base', interactive: false, style: { color: '#cdbfe0', weight: .8, fillColor: VIZINHO, fillOpacity: 1 } }).addTo(MAP);
-      MAPUF = L.geoJSON(B.ufs, { pane: 'base', interactive: false, style: () => ({ color: DIVISA_COR, weight: 1.1, opacity: .85, fillColor: TERRA, fillOpacity: 1 }) }).addTo(MAP);
+      MAPUF = L.geoJSON(B.ufs, { pane: 'base', interactive: false, style: () => ({ color: DIVISA_COR, weight: .6, opacity: 1, fillColor: TERRA, fillOpacity: 1 }) }).addTo(MAP);
       MAP.attributionControl.addAttribution('Contornos: IBGE');
     }
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, pane: 'nomes', attribution: 'Nomes © Esri' }).addTo(MAP);
@@ -759,7 +759,7 @@
       m.addTo(MAPL); MAPMK.set(x.k, m);
     }
     // estado escolhido (ou o estado da cidade escolhida): contorno em destaque
-    if (MAPUF) MAPUF.setStyle(f => { const on = S.mapSel && ((S.mapSel.t === 'U' && f.properties.uf === S.mapSel.k) || (S.mapSel.t === 'M' && DIM.M[S.mapSel.k] && DIM.M[S.mapSel.k].pai === f.properties.uf)); return { color: on ? '#52227a' : DIVISA_COR, weight: on ? 2 : 1.1, opacity: on ? 1 : .85, fillColor: on ? '#f6f1fa' : TERRA, fillOpacity: 1 }; });
+    if (MAPUF) MAPUF.setStyle(f => { const on = S.mapSel && ((S.mapSel.t === 'U' && f.properties.uf === S.mapSel.k) || (S.mapSel.t === 'M' && DIM.M[S.mapSel.k] && DIM.M[S.mapSel.k].pai === f.properties.uf)); return { color: on ? '#a27cc9' : DIVISA_COR, weight: on ? 1.2 : .6, opacity: 1, fillColor: on ? '#f8f4fc' : TERRA, fillOpacity: 1 }; });
     if (S.mapFit) {
       S.mapFit = false;
       const pts = itens.map(x => [x.d.lat, x.d.lon]);
@@ -780,23 +780,8 @@
         const sig = modo === 'R' ? (d.sigla || d.nome) : k, nome = d.nome || k;
         return `<button data-mapgrupo="${esc(k)}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${esc(nome)}" title="${esc(nome)}"><i style="background:${cor(k)};box-shadow:inset 0 0 0 .8px ${escurecer(cor(k))}"></i><b>${esc(sig)}</b>${norm(sig) === norm(nome) ? '' : `<span class="nmc"><span>${esc(nome)}</span></span>`}</button>`;
       }).join('')}</div>
-      ${avisoGeo(modo)}
       <div class="hint">Cada ${modo === 'R' ? 'cluster' : 'cidade'} é um círculo na cor ${modo === 'R' ? 'da sua regional' : 'do seu estado'}; o tamanho acompanha o número de atividades de ${esc(rotuloCurto(P[S.sel]))}. Toque numa sigla ou numa linha da lista para filtrar o mapa (toque de novo ou em Ver tudo para voltar); toque num círculo para ver os números.</div>
     </section>`;
-  }
-  // aviso das posições corrigidas (a base veio com cidades no lugar errado)
-  function avisoGeo(modo) {
-    const g = DIM.geo, nC = g.corrigidas.length, nS = g.semPosicao.length, nK = g.clustersCorrigidos.length;
-    if (!nC && !nS && !nK) return '';
-    const itens = modo === 'U'
-      ? [...[...g.corrigidas].sort((a, b) => a.uf.localeCompare(b.uf) || a.nome.localeCompare(b.nome, 'pt-BR')).map(x => `<li><b>${esc(x.nome)} (${esc(x.uf)})</b> — corrigida pela posição oficial</li>`), ...g.semPosicao.map(x => `<li><b>${esc(x.nome)} (${esc(x.uf)})</b> — sem posição confiável: fica só na lista</li>`)]
-      : g.clustersCorrigidos.map(x => `<li><b>${esc(x.nome)}</b> (${esc(x.reg)}) — posição da base fora do seu estado; usado o centro das suas cidades</li>`);
-    const resumo = modo === 'U'
-      ? `${nC} cidade(s) com a posição errada na base foram corrigidas${nS ? ` · ${nS} sem posição confiável` : ''}`
-      : nK ? `${nK} cluster(s) com a posição errada na base foram corrigidos` : '';
-    if (!resumo) return '';
-    return `<div class="geoav"><button data-act="geoav" aria-expanded="${S.geoAv}">${IC.info}<span>${resumo}</span>${IC.dd}</button>
-      ${S.geoAv ? `<div class="geodet"><p>A base (ANALYT_REGIONAIS) traz essas posições em outro lugar do Brasil. O app usa a posição oficial dos municípios (IBGE) quando o nome da cidade bate; quando não acha (ex.: regiões administrativas do DF), só usa a posição da base se ela cair dentro do próprio estado.</p><ul>${itens.join('')}</ul></div>` : ''}</div>`;
   }
   function desenharLista() {
     const el = document.getElementById('cRegs'); if (!el) return;
@@ -836,8 +821,144 @@
       <div class="tipos" role="tablist" aria-label="O que pesquisar">${TIPOS_PQ.map(x => `<button data-pqtipo="${x}" class="${t === x ? 'on' : ''}" aria-pressed="${t === x}">${TIPO_NOME[x]}</button>`).join('')}</div>
       <div class="busca">${IC.lupa}<input id="qBusca" type="search" inputmode="search" autocomplete="off" placeholder="${ph}" value="${esc(S.pqTexto)}" aria-label="${ph}">${S.pqTexto ? '<button class="limpa" data-act="pqlimpa" aria-label="Apagar a pesquisa">✕</button>' : ''}</div>
       <div id="resBox">${S.pqAberta ? resultados() : ''}</div>
-      ${!S.pq && !S.pqAberta ? `<div class="hint">Escolha o tipo, toque na caixa e comece a digitar: a lista vai filtrando. Ao escolher um item, o cartão da Dependência dele aparece aqui embaixo, na mesma data das outras páginas.</div>` : ''}
+      ${!S.pq && !S.pqAberta ? `<div class="hint">Escolha o tipo e digite: a lista vai filtrando. Sem nada escolhido, a análise abaixo mostra todas as regionais.</div>` : ''}
     </section>`;
+  }
+
+  // ---------------- página Pesquisa: resumo + evolução + calendário + análise ----------------
+  // Sem filtro, mostra o Brasil inteiro (todas as regionais). Só a data é compartilhada com as outras páginas.
+  const UN = () => S.per === 'DIA' ? ['dia', 'dias'] : S.per === 'SEMANA' ? ['semana', 'semanas'] : ['mês', 'meses'];
+  const curto = p => p.tipo === 'DIA' ? diaCurto(p.inicio) : rotuloCurto(p);
+  function faixaPesq(e) {
+    if (e) return faixaFiltro(e, 'pqfora');
+    return `<div class="filtro tudo"><span class="ft"><small>Sem filtro</small><b>Todas as regionais</b><em>exibindo tudo</em></span></div>`;
+  }
+  function cardResumoPesq(e, meds) {
+    ESC = e;
+    const cur = P[S.sel], prev = P[S.sel - 1], v = valor(cur), dc = dcDe(v), med = meds[S.sel], st = sta(dc, med);
+    const dcp = prev ? dcDe(valor(prev)) : null, dist = dc != null && med != null ? dc - med : null;
+    ESC = null;
+    // anel da Dependência: o arco preenchido é o valor; a marca é a mediana
+    const hi = Math.max(.05, Math.ceil(Math.max(dc || 0, med || 0) * 1.6 * 20) / 20), R = 46, C = 2 * Math.PI * R;
+    const fr = dc == null ? 0 : Math.min(1, dc / hi), ang = med == null ? null : Math.min(1, med / hi) * 360 - 90;
+    const mk = ang == null ? '' : `<line x1="${60 + (R - 9) * Math.cos(ang * Math.PI / 180)}" y1="${60 + (R - 9) * Math.sin(ang * Math.PI / 180)}" x2="${60 + (R + 9) * Math.cos(ang * Math.PI / 180)}" y2="${60 + (R + 9) * Math.sin(ang * Math.PI / 180)}" stroke="#1f1530" stroke-width="2.4" stroke-linecap="round"/>`;
+    const anel = `<svg class="anel" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" fill="none" stroke="#f0ebf5" stroke-width="12"/><circle cx="60" cy="60" r="${R}" fill="none" stroke="${COR[st]}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C * fr} ${C}" transform="rotate(-90 60 60)"/>${mk}<text x="60" y="58" text-anchor="middle" font-size="21" font-weight="800" fill="#1f1530">${dc == null ? '—' : n1(dc)}</text><text x="60" y="76" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9a90a8">% dep.</text></svg>`;
+    return `<section class="card" id="cPrin">
+      ${navBar()}
+      ${faixaPesq(e)}
+      <div class="rsm">
+        ${anel}
+        <div class="rsd">
+          <span class="pill ${st}">${STXT[st]}</span>
+          <div class="rl"><span>Mediana</span><b>${pct(med)}</b></div>
+          <div class="rl"><span>Distância</span><b class="${dist == null ? 'neu' : dist <= 0 ? 'up' : 'dn'}">${dist == null ? '—' : (dist > 0 ? '+' : dist < 0 ? '−' : '') + pp(dist)}</b></div>
+          <div class="rl"><span>vs ${esc(prev ? vsRotulo(prev) : 'anterior')}</span><b>${prev ? varDC(dc, dcp) : '<span class="neu">—</span>'}</b></div>
+        </div>
+      </div>
+      <div class="qtd"><div><b class="num">${fmtInt(v.a)}</b><span>atividades</span></div><div><b class="num">${fmtInt(v.c)}</b><span>com chamada</span></div><div><b class="num">${fmtInt(v.a - v.c)}</b><span>sem chamada</span></div></div>
+    </section>`;
+  }
+  // linha com área: a série inteira (todos os dias/semanas/meses do arquivo), não só a janela de 7
+  function chartEvolucao(e, meds) {
+    ESC = e;
+    const n = P.length, dcs = P.map(p => dcDe(valor(p)));
+    ESC = null;
+    const W2 = 338, H = 196, L0 = 6, R0 = 34, T = 18, B = 30, iw = W2 - L0 - R0, ih = H - T - B;
+    const medG = mediana(dcs), { hi, st } = escalaDC(dcs.concat([medG]));
+    const x = i => L0 + (n === 1 ? iw / 2 : i / (n - 1) * iw), y = v => T + ih - Math.max(0, Math.min(hi, v)) / hi * ih;
+    const pts = dcs.map((v, i) => v == null ? null : [x(i), y(v), i]).filter(Boolean);
+    let s = '';
+    for (let v = 0; v <= hi + 1e-9; v += st) s += `<line x1="${L0}" x2="${W2 - R0}" y1="${y(v)}" y2="${y(v)}" stroke="#f0ebf5"/><text x="${W2}" y="${y(v) + 3.5}" text-anchor="end" font-size="9.5" fill="#9a90a8">${pct0(v)}</text>`;
+    if (pts.length > 1) {
+      const c = curva(pts.map(p => [p[0], p[1]]));
+      s += `<defs><linearGradient id="gEv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8549b5" stop-opacity=".35"/><stop offset="1" stop-color="#8549b5" stop-opacity=".02"/></linearGradient></defs>`;
+      s += `<path d="${c} L${pts[pts.length - 1][0]},${T + ih} L${pts[0][0]},${T + ih} Z" fill="url(#gEv)"/><path d="${c}" fill="none" stroke="#642A90" stroke-width="2.2" stroke-linecap="round"/>`;
+    }
+    if (medG != null) s += `<line x1="${L0}" x2="${W2 - R0}" y1="${y(medG)}" y2="${y(medG)}" stroke="#1f1530" stroke-dasharray="4 3" stroke-width="1.2" opacity=".55"/>`;
+    const rr = n > 40 ? 2.4 : n > 15 ? 3 : 4;
+    for (const [px, py, i] of pts) {
+      const sel = i === S.sel, stt = sta(dcs[i], meds[i]);
+      if (sel) s += `<line x1="${px}" x2="${px}" y1="${T}" y2="${T + ih}" stroke="#642A90" stroke-width="1" opacity=".35"/>`;
+      s += `<circle cx="${px}" cy="${py}" r="${sel ? rr + 2.6 : rr}" fill="${COR[stt]}" stroke="${sel ? '#1f1530' : escurecer(COR[stt])}" stroke-width="${sel ? 1.6 : .8}"/>`;
+    }
+    const cs = pts.find(p => p[2] === S.sel);
+    if (cs) { const lx = Math.min(W2 - R0 - 24, Math.max(L0 + 24, cs[0])), ly = cs[1] - 14 < T ? cs[1] + 22 : cs[1] - 10; s += `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="12" font-weight="800" fill="#1f1530" ${halo}>${n1(dcs[S.sel])}</text>`; }
+    // eixo de baixo: primeiro, meio e último período
+    const marcas = [...new Set([0, Math.floor((n - 1) / 2), n - 1])];
+    for (const i of marcas) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}" font-size="10" font-weight="650" fill="#5b5068">${esc(rotuloCurto(P[i]))}</text>`;
+    // toques: faixas verticais por período
+    const larg = n === 1 ? iw : iw / (n - 1);
+    for (let i = 0; i < n; i++) s += `<rect class="col" data-i="${i}" x="${x(i) - larg / 2}" y="0" width="${larg}" height="${H}" fill="transparent"><title>${esc(rotulo(P[i]))}</title></rect>`;
+    return `<section class="card"><div class="ch"><h2>Evolução · ${n} ${UN()[1]}${S.wd >= 0 && S.per === 'DIA' ? ' (só ' + WDP[S.wd] + ')' : ''}</h2></div>
+      <svg class="chart" viewBox="0 0 ${W2} ${H}" role="img" aria-label="Evolução da Dependência">${s}</svg>
+      <div class="leg"><span><i style="background:#99CC33"></i>Normal</span><span><i style="background:#FF9901"></i>Em atenção</span><span><i style="background:#EC357D"></i>Crítico</span><span>- - mediana do período ${pct(medG)}</span></div>
+      <div class="hint">Cada ponto é a Dependência de um ${UN()[0]}. Toque num ponto para escolher a data (vale para as 3 páginas).</div></section>`;
+  }
+  // calendário de calor: cada quadradinho é um período, na cor da situação
+  function cardCalor(e, meds) {
+    ESC = e;
+    const cel = P.map((p, i) => ({ p, i, dc: dcDe(valor(p)) }));
+    ESC = null;
+    let grade = '';
+    if (S.per === 'DIA' && S.wd < 0) {
+      // semanas em linhas, de segunda a domingo
+      const pos = c => (wdDe(c.p.inicio) + 6) % 7;
+      grade += ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map((d, j) => `<i class="${j === 6 ? 'dom' : ''}">${d}</i>`).join('');
+      for (let j = 0; j < pos(cel[0]); j++) grade += '<span></span>';
+    }
+    grade += cel.map(c => {
+      const stt = sta(c.dc, meds[c.i]), sel = c.i === S.sel;
+      const topo = c.p.tipo === 'DIA' ? +c.p.inicio.slice(8, 10) : c.p.tipo === 'SEMANA' ? ddmm(c.p.inicio) : MES[+c.p.inicio.slice(5, 7) - 1];
+      return `<button class="hc ${stt}${sel ? ' sel' : ''}" data-i="${c.i}" aria-label="${esc(rotulo(c.p))}: ${pct(c.dc)}"><small>${topo}</small><b>${c.dc == null ? '—' : n1(c.dc)}</b></button>`;
+    }).join('');
+    return `<section class="card"><div class="ch"><h2>Calendário da dependência</h2></div>
+      <div class="hgrid${S.per === 'DIA' && S.wd < 0 ? ' sem7' : ''}">${grade}</div>
+      <div class="leg"><span><i style="background:#99CC33"></i>Normal</span><span><i style="background:#FF9901"></i>Em atenção</span><span><i style="background:#EC357D"></i>Crítico</span><span>contra a mediana ${demais()}</span></div></section>`;
+  }
+  // cartões de análise: sempre os mesmos 6, para qualquer pesquisa (ficam verdes quando está tudo bem)
+  function cardsAnalise(e, meds) {
+    ESC = e;
+    const ate = S.sel, hist = P.slice(0, ate + 1).map((p, i) => ({ p, i, dc: dcDe(valor(p)) })).filter(x => x.dc != null);
+    const curV = valor(P[ate]); ESC = null;
+    const [u1, uN] = UN(), cards = [];
+    const card = (st, tit, val, sub) => cards.push(`<div class="an ${st}"><span class="at">${tit}</span><b>${val}</b><small>${sub}</small></div>`);
+    if (!hist.length) return '';
+    // 1) maior pico e 2) menor dependência
+    const mx = hist.reduce((a, b) => b.dc > a.dc ? b : a), mn = hist.reduce((a, b) => b.dc < a.dc ? b : a);
+    card(sta(mx.dc, meds[mx.i]), 'Maior pico', pct(mx.dc), `${esc(curto(mx.p))}${meds[mx.i] != null ? ` · ${mx.dc > meds[mx.i] ? '+' : ''}${n1(mx.dc - meds[mx.i])} p.p. da mediana` : ''}`);
+    card(sta(mn.dc, meds[mn.i]), 'Menor dependência', pct(mn.dc), esc(curto(mn.p)));
+    // 3) tendência: inclinação dos últimos 7 (mínimos quadrados), em p.p. por período
+    const ult = hist.slice(-7);
+    let incl = 0;
+    if (ult.length >= 3) { const xs = ult.map((_, j) => j), mxs = (ult.length - 1) / 2, my = ult.reduce((s, x) => s + x.dc, 0) / ult.length; incl = xs.reduce((s, xx, j) => s + (xx - mxs) * (ult[j].dc - my), 0) / xs.reduce((s, xx) => s + (xx - mxs) ** 2, 0); }
+    const ip = Math.round(incl * 1000) / 10, tst = ip >= .3 ? 'bad' : ip >= .1 ? 'warn' : 'ok';
+    card(tst, 'Tendência', ip >= .1 ? '▲ Subindo' : ip <= -.1 ? '▼ Caindo' : '● Estável', ult.length >= 3 ? `${ip > 0 ? '+' : ip < 0 ? '−' : ''}${Math.abs(ip).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} p.p. por ${u1} (últimos ${ult.length} ${uN})` : `poucos ${uN} para medir`);
+    // 4) frequência de alerta nos últimos 7
+    const sts = ult.map(x => sta(x.dc, meds[x.i])), nb = sts.filter(x => x === 'bad').length, nw = sts.filter(x => x === 'warn').length;
+    card(nb >= 3 ? 'bad' : nb >= 1 || nw >= 3 ? 'warn' : 'ok', 'Alertas recentes', nb + nw === 0 ? 'Nenhum' : `${nb} crít. · ${nw} atenção`, `nos últimos ${ult.length} ${uN}`);
+    // 5) sequência acima da mediana até a data escolhida
+    let seq = 0;
+    for (let j = hist.length - 1; j >= 0 && hist[j].i === ate - (hist.length - 1 - j); j--) { const m = meds[hist[j].i]; if (m != null && hist[j].dc > m) seq++; else break; }
+    card(seq >= 3 ? 'bad' : seq >= 1 ? 'warn' : 'ok', 'Acima da mediana', seq ? `${seq} ${seq === 1 ? u1 : uN} seguido${seq === 1 ? '' : 's'}` : 'Não está', `até ${esc(curto(P[ate]))}`);
+    // 6) onde olhar: o filho mais crítico (com volume) ou a comparação com o total
+    const filhos = !e ? ['R', null] : e.t === 'R' ? ['C', e.k] : e.t === 'U' ? ['M', e.k] : null;
+    if (filhos) {
+      const g = agg(P[ate]), tf = filhos[0];
+      const base = filhos[1] == null ? Object.entries(g.R).filter(([k]) => k !== SEM_REGIONAL) : Object.entries((g[e.t][e.k] || { sub: {} }).sub).map(([n, x]) => [e.k + SEP + n, x]);
+      const minA = Math.max(20, Math.round(curV.a * .02));
+      const cand = base.filter(([, x]) => x.a >= minA);
+      if (cand.length) {
+        const [pk, px] = cand.reduce((a, b) => dcDe(b[1]) > dcDe(a[1]) ? b : a);
+        const ep = { t: tf, k: pk }, mpk = medianaEm(P, ate, ep), sp = sta(dcDe(px), mpk);
+        card(sp, filhos[1] == null ? 'Regional mais crítica' : tf === 'C' ? 'Cluster mais crítico' : 'Cidade mais crítica', `${esc(nomeDe(ep))} · ${pct(dcDe(px))}`, `${fmtInt(px.a)} atividades${mpk != null ? ` · mediana dele ${pct(mpk)}` : ''}`);
+      } else card('ok', 'Ponto mais crítico', '—', 'sem volume suficiente');
+    } else {
+      const tot = dcDe(P[ate]), d = dcDe(curV);
+      const st6 = d == null || tot == null ? 'na' : d <= tot ? 'ok' : d <= tot * (1 + ATENCAO) ? 'warn' : 'bad';
+      card(st6, 'Frente ao total', d == null || tot == null ? '—' : `${d > tot ? '+' : d < tot ? '−' : ''}${pp(d - tot)}`, `total de todas as regionais: ${pct(tot)}`);
+    }
+    return `<section class="card"><div class="ch"><h2>Análise</h2></div><div class="ans">${cards.join('')}</div>
+      <div class="hint">Calculada até ${esc(curto(P[ate]))}${S.wd >= 0 && S.per === 'DIA' ? `, só ${WDP[S.wd]}` : ''}. Verde = normal · laranja = atenção · rosa = crítico.</div></section>`;
   }
 
   // ---------------- desenho ----------------
@@ -865,19 +986,15 @@
     m.classList.toggle('anima', !!anima);
     const rod = `<div class="footer">Dependência de Campo v${APP_VERSION} · dados até ${fmtData(D.dataRef)}</div>`;
     if (S.pg === 'mapa') {
-      m.innerHTML = faixa() + cardMapa() + cardLista(S.mapModo, S.mapSel, corDe(S.mapModo), 'Toque no nome para achar no mapa · seta abre ' + (S.mapModo === 'R' ? 'os clusters' : 'as cidades')) + rod;
+      m.innerHTML = cardMapa() + cardLista(S.mapModo, S.mapSel, corDe(S.mapModo), 'Toque no nome para achar no mapa · seta abre ' + (S.mapModo === 'R' ? 'os clusters' : 'as cidades')) + rod;
       $('#mapSlot').replaceWith(mapEl);
       iniciarMapa();
       if (MAP) { MAP.invalidateSize(); desenharMapa(); }
       // a sigla escolhida abre o nome inteiro com animação (os outros vão se ajustando)
       if (S.mapAnima) { S.mapAnima = false; const ch = document.querySelector('.mleg2 button.on'); if (ch) { ch.classList.remove('on'); requestAnimationFrame(() => requestAnimationFrame(() => ch.classList.add('on'))); } }
     } else if (S.pg === 'pesq') {
-      let html = faixa() + cardPesquisa();
-      if (S.pq) {
-        ESC = S.pq; const meds = medianas(P, S.pq); ESC = null;
-        html += cardPrincipal(ini, k, meds, S.pq, 'pqfora');
-      }
-      m.innerHTML = html + rod;
+      ESC = S.pq; const meds = medianas(P, S.pq); ESC = null;
+      m.innerHTML = cardPesquisa() + cardResumoPesq(S.pq, meds) + chartEvolucao(S.pq, meds) + cardsAnalise(S.pq, meds) + cardCalor(S.pq, meds) + rod;
     } else {
       ESC = S.esc; const meds = medianas(P, S.esc); ESC = null;
       m.innerHTML = faixa() + cardPrincipal(ini, k, meds, S.esc, 'semesc') + cardLista('R', S.esc, null, 'Toque no nome para ver a regional ou o cluster no painel inteiro · seta abre os clusters') + cardTabela(ini, k, meds) + rod;
@@ -933,7 +1050,6 @@
     if (d.act === 'pqlimpa') { manter(() => { S.pqTexto = ''; S.pqAberta = true; }); focarBusca(); return; }
     if (d.act === 'mapall') { manter(() => { S.mapSel = null; S.mapFit = true; }); if (MAP) { MAP.closePopup(); desenharMapa(); } return; }
     if (d.act === 'faixa') { manter(() => { S.faixa = !S.faixa; }); return; }
-    if (d.act === 'geoav') { manter(() => { S.geoAv = !S.geoAv; }); return; }
     if (d.act === 'buscar') { buscar(); return; }
     if (d.act === 'todos') { manter(() => { S.todos = !S.todos; }); return; }
   });

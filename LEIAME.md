@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v3.2.0)
+# Painel - Dependência de Campo (v3.3.0)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -36,7 +36,7 @@ Dependência que sobe é ruim: ▲ aparece em vermelho e ▼ em verde.
 - **Card principal:**
   - ‹ data ›: no modo Dia aparece só a data, em letra maior. Tocar nela abre um calendário só com os dias que existem no arquivo. Domingo aparece em vermelho. O dia esperado na base (ontem, pelo relógio do aparelho) aparece em verde forte quando já está no arquivo; se a base estiver atrasada, a data fica na cor normal.
   - Filtro de regional/cluster: aparece numa faixa larga logo abaixo de "Dependência de Campo" (REGIONAL Sul / CLUSTER Curitiba · Regional Sul), com o ✕ sempre visível para tirar o filtro. Assim um print deixa claro o que está sendo mostrado.
-  - Menu "Todos os dias / Só segundas…" (modo Dia): compara segunda com segunda, terça com terça…
+  - Menu "Todos os dias / Só segundas…" (modo Dia): compara segunda com segunda, terça com terça… Com ele ligado, o calendário só deixa escolher os dias daquele dia da semana.
   - Dependência em destaque, com a situação, a variação e a distância da mediana, e a régua com a marca da mediana.
   - Gráfico de atividades: com chamada embaixo, sem chamada em cima, linha da Dependência no eixo direito e etiquetas na cor da situação.
   - Gráfico da Dependência, com a mediana tracejada.
@@ -57,16 +57,21 @@ O período (Dia, Semana ou Mês, a data escolhida e o filtro "Só segundas…") 
 - **Localidade** (ícone de marcador):
   - Mapa próprio (Leaflet, o mesmo do PWA da Bíblia): mar roxinho, estados em branco com divisa roxa e países vizinhos em lilás claro. Os contornos vêm do arquivo `mapa-base.js` (IBGE), então o mapa aparece mesmo sem internet. Com internet, os nomes das cidades (Esri) aparecem por cima.
   - Bolinhas sem borda branca: o contorno é fino, na própria cor da bolinha, um pouco mais escura.
+  - A faixa "Dados atualizados" aparece só no Painel.
   - Legenda em siglas (SPC, SPI, SUL… / SP, RJ, MG…). Tocar numa sigla **filtra** o mapa: só aparecem os clusters ou as cidades dela e o mapa se aproxima. A sigla escolhida abre o nome inteiro (RJ → Rio de Janeiro), empurrando as outras. Tocar de novo, ou em **Ver tudo**, volta a mostrar tudo.
   - Tocar numa linha da lista também filtra: um cluster ou uma cidade aparece sozinho no mapa, com os números abertos.
   - Dois modos: **Regionais › Clusters** (cada cluster é um círculo na cor da sua regional) ou **Estados › Cidades** (cada cidade é um círculo na cor do seu estado). O tamanho do círculo acompanha as atividades do período.
   - Tocar num círculo abre os números. Tocar numa cor da legenda ou numa linha da lista leva o mapa até lá. **Ver tudo** volta ao Brasil inteiro.
   - Embaixo fica a lista (Regionais ou Estados, conforme o modo), com a mesma ordenação do Painel.
-  - **Posição conferida:** a base traz muitas cidades com a latitude/longitude de outro lugar (ex.: Porto Alegre caindo em SP). O app usa a posição oficial dos municípios do IBGE (arquivo `municipios.js`) quando o nome bate; quando não acha (regiões administrativas do DF, distritos), usa a da base só se ela cair dentro do próprio estado, senão a cidade fica só na lista. Cluster com posição fora do seu estado vai para o centro das suas cidades. O aviso amarelo no mapa lista o que foi corrigido.
+  - **Posição das cidades:** o app usa a posição oficial dos municípios do IBGE (arquivo `municipios.js`) quando o nome bate; quando não acha (regiões administrativas do DF, distritos), usa a posição do arquivo se ela cair dentro do próprio estado, senão a cidade fica só na lista.
   - Na visão por estado, estados vizinhos nunca têm a mesma cor.
 - **Pesquisa** (ícone de lupa):
   - Escolha o tipo (Regional, Cluster, Estado, Cidade, Escritório ou AT) e digite. A lista filtra enquanto você digita, sem diferenciar acento nem maiúscula. Quem começa com o texto aparece primeiro.
-  - Ao escolher um item, o cartão da Dependência dele aparece embaixo. O ✕ do cartão volta para a pesquisa.
+  - Sem nada escolhido, a página mostra todas as regionais. Ao escolher um item, a página toda passa a ser dele; o ✕ da faixa volta para "todas".
+  - **Resumo:** anel da Dependência (a marca preta é a mediana), situação, mediana, distância e variação; atividades, com chamada e sem chamada.
+  - **Evolução:** linha com área de todos os dias (ou semanas/meses) do arquivo, pontos na cor da situação e a mediana tracejada. Tocar num ponto escolhe a data.
+  - **Análise** (6 cartões, sempre os mesmos, na cor da situação): maior pico, menor dependência, tendência dos últimos 7 períodos, alertas recentes, sequência acima da mediana e onde olhar (a regional, o cluster ou a cidade mais crítica com volume; para cluster, cidade, escritório e AT, a comparação com o total).
+  - **Calendário da dependência:** cada quadradinho é um período na cor da situação; tocar escolhe a data.
 
 ## Colunas usadas pelas páginas novas
 `CNL`, `AT_`, `AT_NOME`, `ES_`, `ES_NOME`, `UF_`, `ESTADO_`, `CIDADE_`, `CLUSTER_LATITUDE`/`LONGITUDE` (posição do cluster) e `CIDADE_LATITUDE`/`LONGITUDE` (posição da cidade). Linha sem regional, estado ou cidade aparece como "Não identificado" nas listas e fica fora do mapa.
