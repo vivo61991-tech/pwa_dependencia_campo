@@ -237,7 +237,9 @@ td small.ate2{display:block;line-height:1.1}
 .pop .pl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink2)}
 .pop .pl .pill{font-size:13px}
 .pop .pn{font-size:12px;color:var(--ink2);margin-top:5px;font-variant-numeric:tabular-nums}
-.pop .pd{font-size:11px;color:var(--ink3);margin-top:2px}
+.pop .pd{font-size:11px;color:var(--ink3);margin-top:2px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.pop .pv{background:none;padding:0;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pop .pv.ok{color:var(--ok)}.pop .pv.warn{color:var(--warn)}.pop .pv.bad{color:var(--bad)}.pop .pv.na{color:var(--ink3)}
 .mapnet{position:absolute;left:8px;right:8px;top:8px;z-index:500;background:var(--warnbg);color:var(--warn);font-size:12px;font-weight:650;border-radius:10px;padding:6px 10px}
 .mapall{position:absolute;right:8px;bottom:22px;z-index:500;background:#fff;border:1px solid var(--p200);color:var(--p700);border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700;box-shadow:0 2px 6px rgba(58,22,88,.15)}
 .mleg2{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -274,6 +276,9 @@ td small.ate2{display:block;line-height:1.1}
 .an.bad{background:var(--badbg);border-color:#EC357D;color:var(--bad)}
 .an.na{background:#f4f1f8;border-color:var(--line);color:var(--ink2)}
 .hgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.hmes+.hmes{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.hmes:last-of-type{margin-bottom:10px}
+.hmes h3{margin:0 0 6px;font-size:13px;font-weight:800;color:var(--p700)}
 .hgrid>i{font-style:normal;font-size:10.5px;font-weight:700;color:var(--ink3);text-align:center;padding-bottom:2px}
 .hgrid>i.dom{color:var(--bad)}
 .hc{border-radius:8px;padding:4px 2px 3px;text-align:center;line-height:1.1;border:1.5px solid transparent}
@@ -356,5 +361,5 @@ body:not(.pg-painel) .sub{position:static}
 <script src="leaflet.js?v=1.9.4"></script>
 <script src="municipios.js?v=1"></script>
 <script src="mapa-base.js?v=1"></script>
-<script src="app.js?v=3.6.0"></script>
+<script src="app.js?v=3.6.2"></script>
 </body></html>

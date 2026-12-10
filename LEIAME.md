@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v3.6.0)
+# Painel - Dependência de Campo (v3.6.2)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -70,7 +70,7 @@ O período (Dia, Semana ou Mês, a data escolhida e o filtro "Só segundas…") 
   - Escolher o que o mapa mostra também ordena a lista de baixo (Var. dep. ordena pela Dependência). A ordenação da lista continua livre e só mexe na lista. A ordem da lista da Localidade é separada da do Painel.
   - Círculos menores que antes, para não cobrir o estado quando o mapa se aproxima.
   - Dois modos: **Regionais › Clusters** (cada cluster é um círculo na cor da sua regional) ou **Estados › Cidades** (cada cidade é um círculo na cor do seu estado). O tamanho do círculo acompanha as atividades do período.
-  - Tocar num círculo filtra e abre os números. **Ver tudo** volta ao Brasil inteiro.
+  - Tocar num círculo filtra e abre os números. Na última linha do balão, ao lado da data, fica a variação da Dependência contra o período anterior (em p.p.), na cor da situação. **Ver tudo** volta ao Brasil inteiro.
   - Embaixo fica a lista (Regionais ou Estados, conforme o modo), com a mesma ordenação do Painel.
   - **Posição das cidades:** o app usa a posição oficial dos municípios do IBGE (arquivo `municipios.js`) quando o nome bate; quando não acha (regiões administrativas do DF, distritos), usa a posição do arquivo se ela cair dentro do próprio estado, senão a cidade fica só na lista.
   - Na visão por estado, estados vizinhos nunca têm a mesma cor.
@@ -81,7 +81,7 @@ O período (Dia, Semana ou Mês, a data escolhida e o filtro "Só segundas…") 
   - **Resumo:** anel da Dependência (a marca preta é a mediana), situação, mediana, distância e variação; atividades, com chamada e sem chamada.
   - **Evolução:** linha com área de todos os dias (ou semanas/meses) do arquivo, pontos na cor da situação e a mediana tracejada. Tocar num ponto escolhe a data.
   - **Análise** (o período analisado aparece à direita do título, por exemplo "10/out a 8/dez": vai do primeiro dia do arquivo até a data escolhida; tocar noutro ponto da evolução muda o fim) (6 cartões compridos, um por linha, sempre os mesmos, na cor da situação): maior pico, menor dependência, tendência dos últimos 7 períodos, alertas recentes, sequência acima da mediana e onde olhar (a regional, o cluster ou a cidade mais crítica com volume; para cluster, cidade, escritório e AT, a comparação com o total).
-  - **Calendário da dependência:** cada quadradinho é um período na cor da situação; tocar escolhe a data.
+  - **Calendário da dependência:** cada quadradinho é um período na cor da situação; tocar escolhe a data. Na visão por dia vem no padrão calendário: um bloco por mês, com mês e ano em cima e os dias da semana (seg a dom) repetidos em cada mês.
 
 ## Colunas usadas pelas páginas novas
 `CNL`, `AT_`, `AT_NOME`, `ES_`, `ES_NOME`, `UF_`, `ESTADO_`, `CIDADE_`, `CLUSTER_LATITUDE`/`LONGITUDE` (posição do cluster) e `CIDADE_LATITUDE`/`LONGITUDE` (posição da cidade). Linha sem regional, estado ou cidade aparece como "Não identificado" nas listas e fica fora do mapa.

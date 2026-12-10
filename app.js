@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.6.0';
+  const APP_VERSION = '3.6.2';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -740,9 +740,13 @@
   function popupDe(e, cur) {
     ESC = e; const v = valor(cur), dc = dcDe(v); ESC = null;
     const st = sta(dc, medianaEm(P, S.sel, e)), pai = paiDe(e);
+    // variação da Dependência contra o período anterior, na cor da situação (verde, laranja ou rosa)
+    const ip = P.indexOf(cur), ant = ip > 0 ? P[ip - 1] : null;
+    let pv = '';
+    if (ant) { ESC = e; const dca = dcDe(valor(ant)); ESC = null; if (dc != null && dca != null) pv = `<span class="pv ${st}" title="Variação contra ${esc(rotulo(ant))}">${varDCc(dc, dca)} p.p.</span>`; }
     return `<div class="pop"><small>${TIPO_NOME[e.t]}${pai ? ' · ' + esc(pai) : ''}</small><b>${esc(nomeDe(e))}</b>
       <div class="pl"><span class="pill ${st}">${pct(dc)}</span><span>${STXT[st]}</span></div>
-      <div class="pn">${fmtInt(v.a)} atividades · ${fmtInt(v.c)} com chamada</div><div class="pd">${esc(rotulo(cur))}</div></div>`;
+      <div class="pn">${fmtInt(v.a)} atividades · ${fmtInt(v.c)} com chamada</div><div class="pd"><span>${esc(rotulo(cur))}</span>${pv}</div></div>`;
   }
   // seleção = filtro: só aparece o que foi escolhido (regional/estado → seus clusters/cidades; cluster/cidade → só ele)
   function noFiltro(x, modo, tf) {
@@ -922,24 +926,34 @@
       <div class="hint">Cada ponto é a Dependência de um ${UN()[0]}. Toque num ponto para escolher a data (vale para as 3 páginas).</div></section>`;
   }
   // calendário de calor: cada quadradinho é um período, na cor da situação
+  const MESF = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   function cardCalor(e, meds) {
     ESC = e;
     const cel = P.map((p, i) => ({ p, i, dc: dcDe(valor(p)) }));
     ESC = null;
-    let grade = '';
-    if (S.per === 'DIA' && S.wd < 0) {
-      // semanas em linhas, de segunda a domingo
-      const pos = c => (wdDe(c.p.inicio) + 6) % 7;
-      grade += ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map((d, j) => `<i class="${j === 6 ? 'dom' : ''}">${d}</i>`).join('');
-      for (let j = 0; j < pos(cel[0]); j++) grade += '<span></span>';
-    }
-    grade += cel.map(c => {
+    const btn = c => {
       const stt = sta(c.dc, meds[c.i]), sel = c.i === S.sel;
       const topo = c.p.tipo === 'DIA' ? +c.p.inicio.slice(8, 10) : c.p.tipo === 'SEMANA' ? ddmm(c.p.inicio) : MES[+c.p.inicio.slice(5, 7) - 1];
       return `<button class="hc ${stt}${sel ? ' sel' : ''}" data-i="${c.i}" aria-label="${esc(rotulo(c.p))}: ${pct(c.dc)}"><small>${topo}</small><b>${c.dc == null ? '—' : n1(c.dc)}</b></button>`;
-    }).join('');
+    };
+    let grade = '';
+    if (S.per === 'DIA') {
+      // padrão calendário: um bloco por mês, com mês e ano em cima e os dias da semana repetidos em cada mês
+      const meses = [];
+      for (const c of cel) { const k = c.p.inicio.slice(0, 7); if (!meses.length || meses[meses.length - 1].k !== k) meses.push({ k, cs: [] }); meses[meses.length - 1].cs.push(c); }
+      const sem = S.wd < 0, pos = c => (wdDe(c.p.inicio) + 6) % 7;
+      grade = meses.map(m => {
+        let g = '';
+        if (sem) {
+          g += ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map((d, j) => `<i class="${j === 6 ? 'dom' : ''}">${d}</i>`).join('');
+          for (let j = 0; j < pos(m.cs[0]); j++) g += '<span></span>';
+        }
+        g += m.cs.map(btn).join('');
+        return `<div class="hmes"><h3>${MESF[+m.k.slice(5, 7) - 1]} ${m.k.slice(0, 4)}</h3><div class="hgrid${sem ? ' sem7' : ''}">${g}</div></div>`;
+      }).join('');
+    } else grade = `<div class="hgrid">${cel.map(btn).join('')}</div>`;
     return `<section class="card"><div class="ch"><h2>Calendário da dependência</h2></div>
-      <div class="hgrid${S.per === 'DIA' && S.wd < 0 ? ' sem7' : ''}">${grade}</div>
+      ${grade}
       <div class="leg"><span><i style="background:#99CC33"></i>Normal</span><span><i style="background:#FF9901"></i>Em atenção</span><span><i style="background:#EC357D"></i>Crítico</span><span>contra a mediana ${demais()}</span></div></section>`;
   }
   // cartões de análise: sempre os mesmos 6, para qualquer pesquisa (ficam verdes quando está tudo bem)
