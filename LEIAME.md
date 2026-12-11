@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v3.11.0)
+# Painel - Dependência de Campo (v3.11.1)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -87,23 +87,23 @@ O período (Dia, Semana ou Mês, a data escolhida e o filtro "Só segundas…") 
 `CNL`, `AT_`, `AT_NOME`, `ES_`, `ES_NOME`, `UF_`, `ESTADO_`, `CIDADE_`, `CLUSTER_LATITUDE`/`LONGITUDE` (posição do cluster) e `CIDADE_LATITUDE`/`LONGITUDE` (posição da cidade). Linha sem regional, estado ou cidade aparece como "Não identificado" nas listas e fica fora do mapa.
 
 ## Publicação
-Todos os arquivos ficam soltos na raiz do repositório, sem pastas, para o "Upload files" do GitHub funcionar direto: `index.html`, `app.js`, `sw.js`, `manifest.webmanifest`, `leaflet.js`, `leaflet.css`, `municipios.js`, `mapa-base.js`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `html2canvas.min.js`, `LEIAME.md` e o `data.txt`.
+Todos os arquivos ficam soltos na raiz do repositório, sem pastas, para o "Upload files" do GitHub funcionar direto: `index.html`, `app.js`, `sw.js`, `manifest.webmanifest`, `leaflet.js`, `leaflet.css`, `municipios.js`, `mapa-base.js`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `html2canvas.min.js`, `ALTERACOES.md`, `LEIAME.md` e o `data.txt`.
 
 Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o botão **Recarregar o app**. Ele limpa a versão antiga guardada no aparelho, mas não apaga os dados.
 
-## Novidades da 3.11.0
+## Novidades da 3.8.0
 - Pesquisa: os valores dos cartões de análise ficam na cor da situação (verde, laranja ou rosa), mais escura que o título.
 - Em todas as páginas, os textos explicativos ficam atrás do ícone **i** (bolinha roxa), no mesmo lugar onde o texto ficava (embaixo do gráfico, da lista ou do mapa). Tocar abre o texto ali do lado do i; tocar de novo fecha.
 - Pesquisa: a Evolução tem a cápsula **7 · 15 · 30 · 60 dias** (começa em 60). Se a data escolhida ficar antes da janela, a janela anda até ela.
 - Localidade: com uma regional ou estado filtrado, a linha roxa da esquerda vai da regional/estado até o último cluster/cidade, como um bloco só. O Painel fica como estava.
 - Ícone novo: o desenho de sempre com a bolinha laranja de % na quina da última barra. Arquivos: icon-192.png, icon-512.png e icon-maskable-512.png (versão para o Android redondo).
 
-## Novidades da 3.11.0
+## Novidades da 3.8.1
 - Localidade, no celular: arrastar o dedo em cima do mapa rola a página normalmente. Para mexer no mapa (arrastar e dar zoom com dois dedos), segure o dedo nele por meio segundo. Ao pôr o dedo aparece a cápsula laranja "Segure para ativar o mapa"; ao ativar, ela fica verde ("Mapa ativo · toque fora para sair"), a borda do mapa fica roxa e a cápsula some sozinha. Segurar o dedo não seleciona texto. Tocar fora do mapa (ou trocar de página) desativa e a página volta a rolar.
 - O toque de segurar não filtra o círculo que estava embaixo do dedo. Tocar rápido num círculo, nos botões + e − ou em "Ver tudo" funciona com o mapa travado ou ativo.
 - No computador nada muda: o mapa continua livre para o mouse.
 
-## Novidades da 3.11.0
+## Novidades da 3.9.0
 - Pesquisa › Análise: cada cartão agora é tocável (tem a setinha › à direita) e abre um pop-up com gráfico e explicação:
   - **Maior pico / Menor dependência:** a série inteira com a mediana, o ponto destacado, as atividades e chamadas daquele dia e a distância da mediana.
   - **Tendência:** os últimos 7 períodos com a reta de tendência (laranja tracejada) e quanto ela sobe ou cai por dia.
@@ -113,11 +113,11 @@ Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o bo
   - **Frente ao total:** a linha do item escolhido contra a linha do total.
   - Cada pop-up traz a regra de classificação. Fecha no ✕, tocando fora ou com Esc.
 
-## Novidades da 3.11.0
+## Novidades da 3.9.1
 - Botão voltar do Android (e do navegador) não fecha mais o app de cara. Ele fecha primeiro o que estiver aberto, nesta ordem: pop-up da Análise ou calendário, menu "Só segundas…", mapa ativo, balão do mapa, caixa de pesquisa. Depois volta para a página anterior (Pesquisa → Localidade → Painel).
 - No Painel, sem nada aberto, o primeiro voltar mostra "Toque em voltar de novo para sair"; um segundo voltar em até 2,5 s fecha o app.
 
-## Novidades da 3.11.0
+## Novidades da 3.10.0
 - Painel: botão flutuante redondo (canto inferior direito) para **compartilhar a imagem do painel**: o cartão principal, da data até os totais de atividades (com chamada e sem chamada), com o filtro e a visão (Dia/Semana/Mês) escolhidos. A imagem leva o título, a visão e "Gerado em dd/mm/aaaa hh:mm"; os ícones de explicação ficam de fora.
 - No celular abre o menu de compartilhar do aparelho (WhatsApp, Teams, e-mail…). Onde o navegador não deixa compartilhar arquivo, aparece a imagem com o botão "Baixar imagem".
 - Novo arquivo: `html2canvas.min.js` (biblioteca html2canvas 1.4.1, licença MIT), carregado só na hora de gerar a imagem e guardado para funcionar sem internet.
@@ -128,4 +128,8 @@ Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o bo
 - Análise: o cartão "mais crítico" desce um nível na hierarquia: todas → regional → cluster → (SP) escritório ES → área telefônica AT; estado → cidade → (SP) AT; cluster fora de SP → cidade (nível mínimo da VIVO2). Um nível com um item só (por exemplo, cluster com um único escritório) é pulado. ES e AT aparecem com sigla e nome. No último nível o cartão compara com o total.
 - Análise: as linhas dos gráficos dos pop-ups ficaram suaves.
 - Evolução: a cápsula 7 · 15 · 30 · 60 dias ficou maior.
+
+## Novidades da 3.11.1
+- Pesquisa: os cartões da Análise ficaram todos no mesmo desenho (título, valor e detalhe em linhas inteiras), sem quebras de linha com nomes longos.
+- Novo arquivo `ALTERACOES.md`: histórico acumulado de todas as alterações, para quem replica as mudanças em outro repositório.
 

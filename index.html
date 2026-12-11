@@ -350,6 +350,9 @@ body:not(.pg-painel) .sub{position:static}
 .an{text-align:left;font:inherit;cursor:pointer;width:100%;grid-template-columns:minmax(0,1fr) auto 14px;grid-template-areas:"at b v" "sm b v";position:relative;transition:transform .12s}
 .an:active{transform:scale(.985)}
 .an .anv{grid-area:v;width:14px;height:14px;opacity:.55;align-self:center}
+/* título, valor e detalhe em linhas inteiras: nomes longos (ex.: "DM · DEMARCHI · 41,7%") não espremem o texto */
+.an.col{grid-template-columns:minmax(0,1fr) 14px;grid-template-areas:"at v" "b v" "sm v"}
+.an.col b{text-align:left;max-width:none;margin:3px 0 1px;font-size:19px}
 .sheet.adet{background:var(--card);width:100%;max-width:440px;border-radius:20px;padding:14px 14px 16px;box-shadow:0 18px 50px rgba(20,8,40,.35);max-height:calc(100vh - 40px);overflow:auto;border-top:6px solid var(--line);animation:sobe .22s ease-out}
 .sheet.adet.s-ok{border-top-color:#99CC33}.sheet.adet.s-warn{border-top-color:#FF9901}.sheet.adet.s-bad{border-top-color:#EC357D}
 .adet.s-ok h3{color:#3a6400}.adet.s-warn h3{color:#8a4600}.adet.s-bad h3{color:#96003f}
@@ -438,5 +441,5 @@ body:not(.pg-painel) .fab,.fab[hidden]{display:none}
 <script src="leaflet.js?v=1.9.4"></script>
 <script src="municipios.js?v=1"></script>
 <script src="mapa-base.js?v=1"></script>
-<script src="app.js?v=3.11.0"></script>
+<script src="app.js?v=3.11.1"></script>
 </body></html>

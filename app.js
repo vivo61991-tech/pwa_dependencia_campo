@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.11.0';
+  const APP_VERSION = '3.11.1';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -1067,7 +1067,7 @@
     const ate = S.sel, hist = P.slice(0, ate + 1).map((p, i) => ({ p, i, dc: dcDe(valor(p)) })).filter(x => x.dc != null);
     const curV = valor(P[ate]); ESC = null;
     const [u1, uN] = UN(), cards = [];
-    const card = (st, tit, val, sub, id) => cards.push(`<button class="an ${st}" data-an="${id}" aria-haspopup="dialog" aria-label="${esc(tit)}: ${esc(String(val).replace(/<[^>]+>/g, ''))}. Toque para ver o gráfico e a explicação"><span class="at">${tit}</span><b>${val}</b><small>${sub}</small><svg class="anv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`);
+    const card = (st, tit, val, sub, id) => cards.push(`<button class="an col ${st}" data-an="${id}" aria-haspopup="dialog" aria-label="${esc(tit)}: ${esc(String(val).replace(/<[^>]+>/g, ''))}. Toque para ver o gráfico e a explicação"><span class="at">${tit}</span><b>${val}</b><small>${sub}</small><svg class="anv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`);
     if (!hist.length) return '';
     AN = { e, meds, hist, ate, cur: curV };   // guardado para o pop-up de cada cartão
     // 1) maior pico e 2) menor dependência
