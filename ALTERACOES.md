@@ -10,6 +10,34 @@ Os arquivos de cada versão vêm juntos no pacote. Cada item diz o que mudou e p
 
 ---
 
+## 3.13.1
+
+### Página Painel · cápsulas de filtro com a mesma largura
+- **O que mudou:** as 3 cápsulas (Rede · Tipo de OS · Produto) ficaram com a mesma largura e ocupam a linha toda do cartão, da margem esquerda à direita, alinhadas com a barra da mediana. O texto fica centralizado.
+  - **Combinação na cápsula:** aparece sem espaços ("Banda+TV", "Banda+Voz"), para caber. Na lista continua "Banda + TV".
+  - **Telas de até 340 px:** a letra fica um pouco menor.
+  - **Testado em 320, 360 e 412 px:** nenhum nome cortado em nenhuma escolha.
+- **Por quê:** pedido para as cápsulas terem a mesma largura e preencherem a horizontal.
+
+### Página Painel · combinações que não existem ficam apagadas
+- **O que se viu:** com Reparo + Banda + Voz (ou Banda + TV, Voz + TV, Triple Play), o cartão ficava zerado.
+- **Explicação (não é erro):** na base, o Reparo só tem produto sozinho (TT_B, TT_L e TT_TV). Não existe reparo de combinação, então esses filtros dão zero mesmo.
+- **O que mudou:** as listas agora mostram o que existe na base.
+  - **Lista de Produto:** as combinações que não existem no tipo de OS escolhido ficam apagadas, com borda tracejada. Quando é o caso do Reparo, aparece o aviso "No Reparo só há produto sozinho; as combinações ficam apagadas."
+  - **Lista de Tipo de OS:** o tipo que não tem o produto escolhido fica apagado, com "sem …" embaixo (ex.: Reparo "sem Banda + TV").
+  - **Itens apagados:** continuam tocáveis, só avisam que vão dar zero.
+- **Combinações que existem hoje na base:**
+
+  | Tipo de OS | Combinações que existem |
+  |---|---|
+  | Instalação | Banda, TV, Banda + Voz, Banda + TV, Voz + TV, Triple Play (não tem Só Voz) |
+  | Alteração | Banda, Voz, TV, Banda + Voz, Banda + TV, Triple Play (não tem Voz + TV) |
+  | Reparo | Banda, Voz, TV (sem combinações) |
+
+- **Cálculo:** o app calcula isso sozinho a partir do data.txt. Se um dia aparecer reparo de combinação, ele deixa de ficar apagado.
+
+---
+
 ## 3.13.0
 
 ### Página Painel · filtros de Rede, Tipo de OS e Produto no cartão principal

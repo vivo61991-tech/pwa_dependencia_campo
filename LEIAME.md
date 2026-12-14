@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v3.13.0)
+# Painel - Dependência de Campo (v3.13.1)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -140,4 +140,8 @@ Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o bo
 - Painel: 3 cápsulas de filtro no cartão principal (Rede · Tipo de OS · Produto), entre a barra da mediana e o gráfico. Produto em dois níveis: Banda / Voz / TV em cima e as combinações embaixo.
 - data.txt: coluna nova opcional TIPOS_OS (SELECT v3), conferida contra os totais de cada linha.
 - Arquivo novo: `tipos-os.js` (tabela de acrônimos: tipo de OS e produto).
+
+## Novidades da 3.13.1
+- Painel: as 3 cápsulas de filtro com a mesma largura, ocupando a linha toda.
+- As combinações de produto que não existem no tipo de OS escolhido ficam apagadas (ex.: no Reparo só há produto sozinho).
 

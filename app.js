@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.13.0';
+  const APP_VERSION = '3.13.1';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -262,10 +262,19 @@
   }
   const prodNome = pr => !pr ? '' : pr[0] === 'P' ? PROD_PAI[+pr.slice(1)] : PROD_NOME[+pr.slice(1)];
   let ACAT = [];             // categoria de cada acrônimo do arquivo
+  // combinações que existem na base para cada tipo de OS ('' = todos): TEM[t][m] = true
+  // (ex.: no Reparo só existem Banda, Voz e TV sozinhos; as combinações ficam apagadas na lista)
+  let TEM = null;
+  function montarTem() {
+    TEM = { '': new Array(8).fill(false), I: new Array(8).fill(false), A: new Array(8).fill(false), R: new Array(8).fill(false) };
+    ACAT.forEach(c => { TEM[''][c.m] = true; if (TEM[c.t]) TEM[c.t][c.m] = true; });
+  }
+  // a escolha de produto tem atividade no tipo t?
+  const prodTem = (t, pr) => { if (!pr || !TEM) return true; const ok = prodOk(pr); return TEM[t || ''].some((v, m) => v && m && ok[m]); };
   const FIL0 = { r: 'T', t: '', p: '' };
   let FIL = FIL0;            // filtro (rede, tipo de OS, produto) dos cartões que estão sendo desenhados
   const semFiltro = f => f.r === 'T' && !f.t && !f.p;
-  function setD(d) { D = d; SEMANAS = null; AG = new Map(); REDES = D.locs.map(redeDe); ACAT = D.tipos ? D.tipos.acrs.map(catDe) : []; DIM = montarDim(); }
+  function setD(d) { D = d; SEMANAS = null; AG = new Map(); REDES = D.locs.map(redeDe); ACAT = D.tipos ? D.tipos.acrs.map(catDe) : []; montarTem(); DIM = montarDim(); }
   // redes que existem dentro do recorte e (e nulo = a base toda)
   function redesNo(e) {
     const f = e ? CHAVE_DE[e.t] : null, out = new Set();
@@ -666,7 +675,7 @@
   // Cada uma abre uma lista no próprio cartão. Sem nada escolhido, a cápsula mostra só o nome do filtro.
   const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   function filtrosCartao(redes, f) {
-    const cap = (m, rot, on, menu, rotAria) => `<div class="fcap fc-${m}"><button class="cap${on ? ' on' : ''}" data-act="fmenu" data-m="${m}" aria-haspopup="menu" aria-expanded="${S.menu === m}" aria-label="${esc(rotAria)}">${esc(rot)}${CHEV}</button>${S.menu === m ? menu : ''}</div>`;
+    const cap = (m, rot, on, menu, rotAria) => `<div class="fcap fc-${m}"><button class="cap${on ? ' on' : ''}" data-act="fmenu" data-m="${m}" aria-haspopup="menu" aria-expanded="${S.menu === m}" aria-label="${esc(rotAria)}"><span class="ct">${esc(rot)}</span>${CHEV}</button>${S.menu === m ? menu : ''}</div>`;
     const ck = on => on ? IC.ck : '';
     let rede;
     if (redes.size < 2) { const so = [...redes][0]; rede = so ? `<div class="fcap"><span class="cap so" title="Este recorte só tem ${REDE_NOME[so]}">${REDE_NOME[so]}</span></div>` : ''; }
@@ -674,12 +683,15 @@
       `<div class="menu fmenu" role="menu">${['V1', 'V2', 'T'].map(r => `<button data-rede="${r}" class="${f.r === r ? 'on' : ''}">${REDE_NOME[r]} ${ck(f.r === r)}</button>`).join('')}</div>`, 'Rede: ' + REDE_NOME[f.r]);
     if (!D.tipos) return `<div class="fcaps">${rede}</div>`;
     const tipo = cap('tipo', f.t ? TIPO_OS_NOME[f.t] : 'Tipo de OS', !!f.t,
-      `<div class="menu fmenu" role="menu"><button data-tipo="" class="${!f.t ? 'on' : ''}">Todos os tipos ${ck(!f.t)}</button><hr>${['I', 'A', 'R'].map(t => `<button data-tipo="${t}" class="${f.t === t ? 'on' : ''}">${TIPO_OS_NOME[t]} ${ck(f.t === t)}</button>`).join('')}</div>`, 'Tipo de OS: ' + (f.t ? TIPO_OS_NOME[f.t] : 'todos'));
+      `<div class="menu fmenu" role="menu"><button data-tipo="" class="${!f.t ? 'on' : ''}">Todos os tipos ${ck(!f.t)}</button><hr>${['I', 'A', 'R'].map(t => { const tem = prodTem(t, f.p); return `<button data-tipo="${t}" class="${f.t === t ? 'on' : ''}${tem ? '' : ' vazio'}"${tem ? '' : ` title="Sem ${esc(prodNome(f.p))} em ${TIPO_OS_NOME[t]}"`}>${TIPO_OS_NOME[t]}${tem ? '' : '<small>sem ' + esc(prodNome(f.p)) + '</small>'} ${ck(f.t === t)}</button>`; }).join('')}</div>`, 'Tipo de OS: ' + (f.t ? TIPO_OS_NOME[f.t] : 'todos'));
     const ok = prodOk(f.p);
-    const grupos = [1, 2, 4].map(b => `<div class="pgr"><button class="ppai${f.p === 'P' + b ? ' on' : ''}" data-prod="P${b}">${PROD_PAI[b]} ${ck(f.p === 'P' + b)}</button>
-        <div class="pfil">${PROD_FILHOS[b].map(m => `<button class="pf${f.p === 'C' + m ? ' on' : f.p && ok[m] && f.p === 'P' + b ? ' sub' : ''}" data-prod="C${m}">${PROD_NOME[m]}</button>`).join('')}</div></div>`).join('');
-    const prod = cap('prod', f.p ? prodNome(f.p) : 'Produto', !!f.p,
-      `<div class="menu fmenu pmenu" role="menu"><button data-prod="" class="${!f.p ? 'on' : ''}">Todos os produtos ${ck(!f.p)}</button><hr>${grupos}</div>`, 'Produto: ' + (f.p ? prodNome(f.p) : 'todos'));
+    // combinação que não existe no tipo de OS escolhido fica apagada (ex.: Reparo só tem produto sozinho)
+    const tem = m => !TEM || TEM[f.t || ''][m];
+    const nota = f.t && [3, 5, 6, 7].every(m => !tem(m)) ? `<p class="pnota">No ${TIPO_OS_NOME[f.t]} só há produto sozinho; as combinações ficam apagadas.</p>` : '';
+    const grupos = [1, 2, 4].map(b => `<div class="pgr"><button class="ppai${f.p === 'P' + b ? ' on' : ''}${prodTem(f.t, 'P' + b) ? '' : ' vazio'}" data-prod="P${b}">${PROD_PAI[b]} ${ck(f.p === 'P' + b)}</button>
+        <div class="pfil">${PROD_FILHOS[b].map(m => `<button class="pf${f.p === 'C' + m ? ' on' : f.p && ok[m] && f.p === 'P' + b ? ' sub' : ''}${tem(m) ? '' : ' vazio'}" data-prod="C${m}"${tem(m) ? '' : ` title="Sem atividades de ${PROD_NOME[m]}${f.t ? ' em ' + TIPO_OS_NOME[f.t] : ''}"`}>${PROD_NOME[m]}</button>`).join('')}</div></div>`).join('');
+    const prod = cap('prod', f.p ? prodNome(f.p).replace(/ \+ /g, '+') : 'Produto', !!f.p,
+      `<div class="menu fmenu pmenu" role="menu"><button data-prod="" class="${!f.p ? 'on' : ''}">Todos os produtos ${ck(!f.p)}</button><hr>${nota}${grupos}</div>`, 'Produto: ' + (f.p ? prodNome(f.p) : 'todos'));
     return `<div class="fcaps">${rede}${tipo}${prod}</div>`;
   }
   const filtroTxt = f => [f.r !== 'T' ? REDE_NOME[f.r] : '', f.t ? TIPO_OS_NOME[f.t] : '', f.p ? prodNome(f.p) : ''].filter(Boolean).join(' · ');
