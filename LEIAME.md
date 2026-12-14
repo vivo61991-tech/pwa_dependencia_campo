@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v3.11.1)
+# Painel - Dependência de Campo (v3.12.0)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -132,4 +132,7 @@ Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o bo
 ## Novidades da 3.11.1
 - Pesquisa: os cartões da Análise ficaram todos no mesmo desenho (título, valor e detalhe em linhas inteiras), sem quebras de linha com nomes longos.
 - Novo arquivo `ALTERACOES.md`: histórico acumulado de todas as alterações, para quem replica as mudanças em outro repositório.
+
+## Novidades da 3.12.0
+- Painel: seletor discreto de rede à direita do percentual (Vivo 1 / Vivo 2 / Vivo 1 + 2). Vivo 1 = SP com AT ou escritório preenchido; o resto é Vivo 2. Vale para o cartão principal e a tabela de períodos; abre em Vivo 1 + 2.
 

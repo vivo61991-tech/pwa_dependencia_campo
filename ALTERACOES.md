@@ -10,6 +10,39 @@ Os arquivos de cada versão vêm juntos no pacote. Cada item diz o que mudou e p
 
 ---
 
+## 3.12.0
+
+### Página Painel · seletor de rede no cartão principal (Vivo 1 / Vivo 2 / Vivo 1 + 2)
+- **O que mudou:** no espaço vazio à direita do percentual em destaque, há um controle discreto em roxo com uma setinha para baixo. Ao tocar, abre uma listinha com **Vivo 1**, **Vivo 2** e **Vivo 1 + 2**, e o próprio cartão troca para a rede escolhida.
+- **Por quê:** a base ainda não tem a coluna de rede, mas os campos de localidade já permitem separar as duas, e é preciso ver a Dependência de cada rede.
+
+**Regra para saber a rede de cada linha da base** (vale até a coluna REDE chegar no SELECT):
+- **Vivo 1:** o estado é **SP** e a linha tem **AT ou escritório** preenchido (basta um dos dois).
+- **Vivo 2:** todas as outras linhas (fora de SP, ou de SP sem AT e sem escritório).
+
+**O que muda quando se escolhe uma rede:**
+
+| Parte da tela | Segue a rede escolhida? |
+|---|---|
+| Percentual, situação (Normal/Atenção/Crítico), "vs dia anterior" e mediana | Sim |
+| Gráficos "Atividades por dia" e "Dependência por dia" do cartão | Sim |
+| Atividades, Com chamada e Sem chamada do cartão | Sim |
+| Tabela de dias/semanas/meses logo abaixo | Sim, e o título ganha "· Vivo 1" ou "· Vivo 2" |
+| Lista de Regionais/Clusters | Não, continua com as duas redes |
+| Páginas Localidade e Pesquisa | Não, continuam com as duas redes |
+
+- **A mediana é da própria rede:** a situação compara a rede com o histórico dela mesma, não com o total.
+
+**Detalhes de comportamento:**
+- **Padrão:** o app abre em **Vivo 1 + 2**, que é o mesmo número de antes. Assim nada muda para quem não mexer no controle.
+- **Recorte com uma rede só:** se o filtro do painel só tem uma rede (ex.: uma regional sem SP só tem Vivo 2), o controle mostra o nome dela, apagado e sem seta, porque não há o que escolher.
+- **Limpar filtros:** o botão de limpar filtros (funil no topo) volta para **Vivo 1 + 2**.
+- **Fechar a lista:** fecha ao escolher, ao tocar fora, no Esc ou no voltar do Android.
+- **Aviso:** um aviso rápido confirma a troca (ex.: "Cartão principal: Vivo 1.").
+- **Compartilhar:** a imagem do botão de compartilhar mostra a rede escolhida, porque o controle fica dentro do cartão.
+
+---
+
 ## 3.11.1
 
 ### Página Pesquisa · cartões da Análise sem quebra de linha

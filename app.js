@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.11.1';
+  const APP_VERSION = '3.12.0';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -193,6 +193,7 @@
     pg: 'painel',                                  // painel | mapa | pesq
     per: 'DIA', wd: -1, sel: null, fim: null, alvo: null, menu: false,   // período: o MESMO nas 3 páginas
     esc: null,                                     // filtro do painel: { t: 'R' | 'C', k }
+    rede: 'T',                                     // rede do cartão principal do painel: T = Vivo 1 + 2 · V1 · V2
     abertas: new Set(), info: new Set(), evN: 60, ord: 'ATIV', dir: -1, todos: false, faixa: false,
     mapModo: 'R', mapSel: null, mapFit: true, mapMet: 'ATIV', ordPg: {},      // localidade: R = regionais/clusters · U = estados/cidades
     pqTipo: 'R', pqTexto: '', pq: null, pqAberta: false, pqCaixa: false,   // pesquisa
@@ -205,13 +206,27 @@
   const SEP = '\u0001';
   const TIPO_NOME = { R: 'Regional', C: 'Cluster', U: 'Estado', M: 'Cidade', E: 'Escritório', A: 'AT' };
   let AG = new Map(), SEMANAS = null, DIM = null;
-  function setD(d) { D = d; SEMANAS = null; AG = new Map(); DIM = montarDim(); }
-  function agg(p) {
-    const id = p.tipo + p.inicio; let g = AG.get(id); if (g) return g;
-    g = { R: {}, C: {}, U: {}, M: {}, E: {}, A: {} };
+  // ---------------- rede (a base ainda não tem a coluna; regra tirada dos campos de localidade) ----------------
+  // Vivo 1 = estado SP com AT ou escritório preenchido (um dos dois basta) · todo o resto = Vivo 2
+  const REDE_NOME = { T: 'Vivo 1 + 2', V1: 'Vivo 1', V2: 'Vivo 2' };
+  const redeDe = L => (L[4] || '').toUpperCase() === 'SP' && (L[1] || L[7] || L[8]) ? 'V1' : 'V2';
+  let REDES = [];            // rede de cada local (mesma ordem de D.locs)
+  let REDE = 'T';            // rede usada pelos cartões que estão sendo desenhados (T = as duas)
+  function setD(d) { D = d; SEMANAS = null; AG = new Map(); REDES = D.locs.map(redeDe); DIM = montarDim(); }
+  // redes que existem dentro do recorte e (e nulo = a base toda)
+  function redesNo(e) {
+    const f = e ? CHAVE_DE[e.t] : null, out = new Set();
+    for (let i = 0; i < D.locs.length && out.size < 2; i++) if (!f || f(D.locs[i]) === e.k) out.add(REDES[i]);
+    return out;
+  }
+  function agg(p, r = 'T') {
+    const id = p.tipo + p.inicio + '|' + r; let g = AG.get(id); if (g) return g;
+    g = { R: {}, C: {}, U: {}, M: {}, E: {}, A: {}, T: { a: 0, c: 0 } };
     const soma = (o, k, a, c, comSub) => { let x = o[k]; if (!x) { x = o[k] = comSub ? { a: 0, c: 0, sub: {} } : { a: 0, c: 0 }; } x.a += a; x.c += c; return x; };
     for (const [s, e] of (p.rg || [p.r])) for (let i = s; i < e; i++) {
+      if (r !== 'T' && REDES[D.rl[i]] !== r) continue;
       const L = D.locs[D.rl[i]], a = D.ra[i], c = D.rc[i];
+      g.T.a += a; g.T.c += c;
       const reg = L[2] || SEM_REGIONAL, cl = L[3] || SEM_REGIONAL, uf = L[4] || SEM_REGIONAL, cid = L[6] || SEM_REGIONAL;
       soma(g.R, reg, a, c, true).sub[cl] = soma(g.C, reg + SEP + cl, a, c);
       soma(g.U, uf, a, c, true).sub[cid] = soma(g.M, uf + SEP + cid, a, c);
@@ -221,7 +236,8 @@
     AG.set(id, g); return g;
   }
   const zero = { a: 0, c: 0 };
-  function valor(p, e = ESC) {
+  function valor(p, e = ESC, r = REDE) {
+    if (r !== 'T') { const g = agg(p, r); return e ? (g[e.t][e.k] || zero) : g.T; }
     if (!e) return p;
     return agg(p)[e.t][e.k] || zero;
   }
@@ -570,8 +586,8 @@
   function navBar() {
     const cur = P[S.sel], ult = S.sel === P.length - 1;
     const diasDisp = S.per === 'DIA' ? new Set(lista('DIA').map(p => wdDe(p.inicio))) : null;
-    const wdMenu = S.per !== 'DIA' ? '' : `<div class="wdbox"><button class="chip${S.wd >= 0 ? ' on' : ''}" data-act="menu" aria-haspopup="menu" aria-expanded="${S.menu}">${S.wd < 0 ? 'Todos os dias' : 'Só ' + WDP[S.wd]} ${IC.dd}</button>
-      ${S.menu ? `<div class="menu" role="menu"><button data-wd="-1" class="${S.wd < 0 ? 'on' : ''}">Todos os dias ${S.wd < 0 ? IC.ck : ''}</button><hr>${[1, 2, 3, 4, 5, 6, 0].filter(w => diasDisp.has(w)).map(w => `<button data-wd="${w}" class="${S.wd === w ? 'on' : ''}">Só ${WDP[w]} ${S.wd === w ? IC.ck : ''}</button>`).join('')}</div>` : ''}</div>`;
+    const wdMenu = S.per !== 'DIA' ? '' : `<div class="wdbox"><button class="chip${S.wd >= 0 ? ' on' : ''}" data-act="menu" aria-haspopup="menu" aria-expanded="${S.menu === true}">${S.wd < 0 ? 'Todos os dias' : 'Só ' + WDP[S.wd]} ${IC.dd}</button>
+      ${S.menu === true ? `<div class="menu" role="menu"><button data-wd="-1" class="${S.wd < 0 ? 'on' : ''}">Todos os dias ${S.wd < 0 ? IC.ck : ''}</button><hr>${[1, 2, 3, 4, 5, 6, 0].filter(w => diasDisp.has(w)).map(w => `<button data-wd="${w}" class="${S.wd === w ? 'on' : ''}">Só ${WDP[w]} ${S.wd === w ? IC.ck : ''}</button>`).join('')}</div>` : ''}</div>`;
     // modo Dia: só a data, maior. Domingo em vermelho; o dia esperado (ontem), quando já está na base, em verde forte.
     const corDia = S.per !== 'DIA' ? '' : cur.inicio === ontem() ? ' esperado' : wdDe(cur.inicio) === 0 ? ' dom' : '';
     const dTxt = S.per === 'DIA' ? `<button class="d dbt${corDia}" data-act="cal" aria-label="${esc(rotulo(cur))}${corDia === ' esperado' ? ' (dia esperado, base em dia)' : ''}: escolher o dia no calendário"><span>${esc(rotulo(cur))}</span></button>` : `<span class="d">${esc(rotulo(cur))}<small>${subRotulo(cur)}</small></span>`;
@@ -586,7 +602,16 @@
         <span class="fx" aria-hidden="true">✕</span></button>`;
   }
   // o cartão da Dependência (painel e pesquisa); e = recorte (null = todas as regionais)
-  function cardPrincipal(ini, k, meds, e, acaoFiltro) {
+  // controle discreto da rede, à direita do percentual: "Vivo 1 ▾" em roxo, abre a lista no próprio cartão.
+  // Se o recorte só tem uma rede, mostra o nome dela, sem seta (não há o que escolher).
+  function seletorRede(redes, rd) {
+    if (!redes) return '';
+    if (redes.size < 2) { const so = [...redes][0]; return so ? `<div class="rdbox"><span class="rede so" title="Este recorte só tem ${REDE_NOME[so]}">${REDE_NOME[so]}</span></div>` : ''; }
+    const ab = S.menu === 'rede';
+    return `<div class="rdbox"><button class="rede${rd !== 'T' ? ' on' : ''}" data-act="rmenu" aria-haspopup="menu" aria-expanded="${ab}" aria-label="Rede: ${REDE_NOME[rd]}. Trocar a rede">${REDE_NOME[rd]}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      ${ab ? `<div class="menu rmenu" role="menu">${['V1', 'V2', 'T'].map(r => `<button data-rede="${r}" class="${rd === r ? 'on' : ''}">${REDE_NOME[r]} ${rd === r ? IC.ck : ''}</button>`).join('')}</div>` : ''}</div>`;
+  }
+  function cardPrincipal(ini, k, meds, e, acaoFiltro, redes, rd) {
     ESC = e;
     const cur = P[S.sel], prev = P[S.sel - 1];
     const v = valor(cur), dc = dcDe(v), med = meds[S.sel], st = sta(dc, med);
@@ -601,7 +626,7 @@
     const html = `<section class="card" id="cPrin">
      ${navBar()}
      <div class="lbl">Dependência de Campo</div>${faixaFiltro(e, acaoFiltro)}
-     <div class="hero"><div class="big num">${pct(dc)}</div><div style="padding-bottom:5px"><span class="pill ${st}">${STXT[st]}</span></div></div>
+     <div class="hero"><div class="big num">${pct(dc)}</div><div style="padding-bottom:5px"><span class="pill ${st}">${STXT[st]}</span></div>${seletorRede(redes, rd)}</div>
      <div class="vs">${prev ? `${varDC(dc, dcp)} vs ${esc(vsRotulo(prev))} · ` : ''}${dist == null ? '' : `<b class="${dist <= 0 ? 'up' : 'dn'}">${pp(dist)} ${dist <= 0 ? 'abaixo' : 'acima'} da mediana</b>`}</div>
      <div style="margin-top:10px"><div class="mtrack"><div class="mfill" style="width:${fill}%;background:${COR[st]}"></div>${mk == null ? '' : `<div class="mmark" style="left:${mk}%"></div>`}</div>
      <div class="mleg"><span style="left:0">0%</span>${mk == null ? '' : `<span style="left:${mk}%;transform:translateX(-50%)">mediana ${pct(med)}</span>`}<span style="right:0">${pct0(hiT)}</span></div></div>
@@ -672,7 +697,7 @@
       ${explica('ls', `${dica} · toque de novo na ordenação para inverter. Cor = situação contra a mediana ${demais()} da própria ${modo === 'R' ? 'regional ou cluster' : 'UF ou cidade'}${vsTxt ? `; embaixo, a variação contra ${vsTxt} (p.p.)` : ''}.`)}</section>`;
   }
 
-  function cardTabela(ini, k, meds) {
+  function cardTabela(ini, k, meds, rd = 'T') {
     ESC = S.esc;
     const idx = [];
     if (S.todos) for (let i = P.length - 1; i >= 0; i--) idx.push(i);
@@ -685,7 +710,7 @@
       return `<tr data-i="${i}" class="${i === S.sel ? 'sel' : ''}"><td>${a}</td>${dz}<td class="num">${fmtInt(v.a)}</td><td class="num vr">${q ? varQ(v.a, valor(q).a, p.completo && q.completo, 'neu').replace(' ', '') : '—'}</td><td><span class="pill ${sta(dc, meds[i])} num">${pct(dc)}</span></td><td class="num vr">${q ? varDCc(dc, dcDe(valor(q))) : '—'}</td></tr>`;
     }).join('');
     ESC = null;
-    return `<section class="card"><div class="ch"><h2>${nome}${S.wd >= 0 && S.per === 'DIA' ? ' · só ' + WDP[S.wd] : ''}</h2><button class="chip" data-act="todos">${S.todos ? 'Ver menos' : `Ver todos (${P.length})`} ${S.todos ? '' : IC.r}</button></div>
+    return `<section class="card"><div class="ch"><h2>${nome}${S.wd >= 0 && S.per === 'DIA' ? ' · só ' + WDP[S.wd] : ''}${rd !== 'T' ? ` · <span class="rdt">${REDE_NOME[rd]}</span>` : ''}</h2><button class="chip" data-act="todos">${S.todos ? 'Ver menos' : `Ver todos (${P.length})`} ${S.todos ? '' : IC.r}</button></div>
       <table><thead><tr><th>${S.per === 'DIA' ? 'Dia' : S.per === 'SEMANA' ? 'Semana' : 'Mês'}</th>${S.per === 'DIA' ? '' : '<th>Dias</th>'}<th>Ativ.</th><th>Var.</th><th>Dep.</th><th>Var. Dep.</th></tr></thead><tbody>${lin}</tbody></table>
       ${explica('tb', `Var. = variação das atividades (%) · Var. Dep. = em pontos percentuais; sempre contra ${antTxt()}.${S.per === 'DIA' ? '' : ` Dias = dias com dados ${S.per === 'SEMANA' ? 'da semana (seg a dom)' : 'do mês'}. * ${S.per === 'SEMANA' ? 'semana parcial' : 'mês parcial'} (sem variação de atividades).`}`)}</section>`;
   }
@@ -1421,10 +1446,17 @@
       ESC = S.pq; const meds = medianas(P, S.pq); ESC = null;
       m.innerHTML = cardPesquisa() + cardResumoPesq(S.pq, meds) + chartEvolucao(S.pq, meds) + cardsAnalise(S.pq, meds) + cardCalor(S.pq, meds) + rod;
     } else {
-      ESC = S.esc; const meds = medianas(P, S.esc); ESC = null;
-      m.innerHTML = faixa() + cardPrincipal(ini, k, meds, S.esc, 'semesc') + cardLista('R', S.esc, null, 'Toque no nome para ver a regional ou o cluster no painel inteiro · seta abre os clusters') + cardTabela(ini, k, meds) + rod;
+      // a rede escolhida vale para o cartão principal e para a tabela de períodos (a lista de regionais fica com as duas)
+      const redes = redesNo(S.esc), rd = redes.has(S.rede) && redes.size > 1 ? S.rede : 'T';
+      let cp, tb;
+      try {
+        REDE = rd;
+        ESC = S.esc; const meds = medianas(P, S.esc); ESC = null;
+        cp = cardPrincipal(ini, k, meds, S.esc, 'semesc', redes, rd); tb = cardTabela(ini, k, meds, rd);
+      } finally { REDE = 'T'; ESC = null; }
+      m.innerHTML = faixa() + cp + cardLista('R', S.esc, null, 'Toque no nome para ver a regional ou o cluster no painel inteiro · seta abre os clusters') + tb + rod;
     }
-    $('#bLimpar').disabled = naMaisRecente() && !S.esc && !S.mapSel && !S.pq;
+    $('#bLimpar').disabled = naMaisRecente() && !S.esc && !S.mapSel && !S.pq && S.rede === 'T';
   }
   function naMaisRecente() {
     const todos = lista(S.per), ult = todos[todos.length - 1], cur = P[S.sel];
@@ -1436,7 +1468,7 @@
   // ---------------- ações ----------------
   document.addEventListener('click', e => {
     if (e.target.closest('.leaflet-container')) return;           // toques dentro do mapa ficam com o Leaflet
-    const b = e.target.closest('[data-per],[data-pg],[data-wd],[data-act],[data-i],[data-t],[data-exp],[data-ord],[data-mapmodo],[data-mapgrupo],[data-mapmet],[data-info],[data-evn],[data-an],[data-pqtipo],[data-pq],#bLimpar');
+    const b = e.target.closest('[data-per],[data-pg],[data-wd],[data-act],[data-i],[data-t],[data-exp],[data-ord],[data-mapmodo],[data-mapgrupo],[data-mapmet],[data-info],[data-evn],[data-an],[data-pqtipo],[data-pq],[data-rede],#bLimpar');
     if (!b) {
       if (S.menu) manter(() => { S.menu = false; });
       else if (S.pqAberta && !e.target.closest('#cPesq')) manter(() => { S.pqAberta = false; });
@@ -1444,14 +1476,16 @@
     }
     const d = b.dataset;
     if (b.id === 'bLimpar') {
-      if (!b.disabled) { S.wd = -1; S.esc = null; S.mapSel = null; S.mapFit = true; S.pq = null; S.pqTexto = ''; S.pqAberta = false; S.pqCaixa = false; reinicia(); render(true); scrollTo({ top: 0, behavior: 'smooth' }); toast('Filtros limpos: data mais recente e tudo selecionado.'); }
+      if (!b.disabled) { S.wd = -1; S.esc = null; S.rede = 'T'; S.mapSel = null; S.mapFit = true; S.pq = null; S.pqTexto = ''; S.pqAberta = false; S.pqCaixa = false; reinicia(); render(true); scrollTo({ top: 0, behavior: 'smooth' }); toast('Filtros limpos: data mais recente e tudo selecionado.'); }
       return;
     }
     if (!D && d.act !== 'buscar') return;
     if (d.pg) { irPara(d.pg); return; }
     if (d.per) { if (S.per !== d.per) { S.per = d.per; S.wd = -1; reinicia(); render(true); } return; }
     if (d.wd != null) { const w = +d.wd; S.menu = false; if (w !== S.wd) { S.wd = w; reinicia(); render(true); } else manter(() => {}); return; }
-    if (d.act === 'menu') { manter(() => { S.menu = !S.menu; }); return; }
+    if (d.act === 'menu') { manter(() => { S.menu = S.menu === true ? false : true; }); return; }
+    if (d.act === 'rmenu') { manter(() => { S.menu = S.menu === 'rede' ? false : 'rede'; }); return; }
+    if (d.rede) { S.menu = false; if (d.rede !== S.rede) { S.rede = d.rede; render(true); toast(`Cartão principal: ${REDE_NOME[d.rede]}.`); } else manter(() => {}); return; }
     if (S.menu) S.menu = false;   // qualquer outro toque fecha o menu
     if (d.i != null) { manter(() => { S.sel = +d.i; }); return; }
     if (d.exp != null) { manter(() => { if (S.abertas.has(d.exp)) S.abertas.delete(d.exp); else S.abertas.add(d.exp); }); return; }
