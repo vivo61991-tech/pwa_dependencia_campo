@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v3.12.0)
+# Painel - Dependência de Campo (v3.13.0)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -87,7 +87,7 @@ O período (Dia, Semana ou Mês, a data escolhida e o filtro "Só segundas…") 
 `CNL`, `AT_`, `AT_NOME`, `ES_`, `ES_NOME`, `UF_`, `ESTADO_`, `CIDADE_`, `CLUSTER_LATITUDE`/`LONGITUDE` (posição do cluster) e `CIDADE_LATITUDE`/`LONGITUDE` (posição da cidade). Linha sem regional, estado ou cidade aparece como "Não identificado" nas listas e fica fora do mapa.
 
 ## Publicação
-Todos os arquivos ficam soltos na raiz do repositório, sem pastas, para o "Upload files" do GitHub funcionar direto: `index.html`, `app.js`, `sw.js`, `manifest.webmanifest`, `leaflet.js`, `leaflet.css`, `municipios.js`, `mapa-base.js`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `html2canvas.min.js`, `ALTERACOES.md`, `LEIAME.md` e o `data.txt`.
+Todos os arquivos ficam soltos na raiz do repositório, sem pastas, para o "Upload files" do GitHub funcionar direto: `index.html`, `app.js`, `sw.js`, `manifest.webmanifest`, `leaflet.js`, `leaflet.css`, `municipios.js`, `mapa-base.js`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `html2canvas.min.js`, `tipos-os.js`, `ALTERACOES.md`, `LEIAME.md` e o `data.txt`.
 
 Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o botão **Recarregar o app**. Ele limpa a versão antiga guardada no aparelho, mas não apaga os dados.
 
@@ -135,4 +135,9 @@ Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o bo
 
 ## Novidades da 3.12.0
 - Painel: seletor discreto de rede à direita do percentual (Vivo 1 / Vivo 2 / Vivo 1 + 2). Vivo 1 = SP com AT ou escritório preenchido; o resto é Vivo 2. Vale para o cartão principal e a tabela de períodos; abre em Vivo 1 + 2.
+
+## Novidades da 3.13.0
+- Painel: 3 cápsulas de filtro no cartão principal (Rede · Tipo de OS · Produto), entre a barra da mediana e o gráfico. Produto em dois níveis: Banda / Voz / TV em cima e as combinações embaixo.
+- data.txt: coluna nova opcional TIPOS_OS (SELECT v3), conferida contra os totais de cada linha.
+- Arquivo novo: `tipos-os.js` (tabela de acrônimos: tipo de OS e produto).
 

@@ -10,6 +10,63 @@ Os arquivos de cada versão vêm juntos no pacote. Cada item diz o que mudou e p
 
 ---
 
+## 3.13.0
+
+### Página Painel · filtros de Rede, Tipo de OS e Produto no cartão principal
+- **O que mudou:** o seletor de rede saiu do lado do percentual. Agora são **3 cápsulas** lado a lado, num roxo bem clarinho, entre a barra da mediana e o gráfico "Atividades por dia": **Rede**, **Tipo de OS** e **Produto**.
+  - **Sem nada escolhido:** cada cápsula mostra só o nome do filtro.
+  - **Com algo escolhido:** a cápsula mostra a escolha (ex.: "Vivo 1", "Instalação", "Banda") e fica um pouco mais forte.
+  - **Escolher:** tocar abre a lista no próprio cartão.
+- **Por quê:** pedido para filtrar a Dependência por tipo de OS e por produto, junto com a rede, num lugar só e discreto.
+
+**Rede:** Vivo 1, Vivo 2 ou Vivo 1 + 2. A regra é a mesma da 3.12.0: Vivo 1 = SP com AT ou escritório; o resto é Vivo 2.
+
+**Tipo de OS:** Todos, Instalação, Alteração ou Reparo. Filtra normalmente.
+
+**Produto:** é em dois níveis. Banda, Voz e TV ficam em cima, e as combinações ficam embaixo de cada um.
+
+| Em cima | Embaixo (combinações) |
+|---|---|
+| **Banda** | Só Banda · Banda + Voz · Banda + TV · Triple Play |
+| **Voz** | Só Voz · Banda + Voz · Voz + TV · Triple Play |
+| **TV** | Só TV · Banda + TV · Voz + TV · Triple Play |
+
+- **Tocar no de cima** (ex.: Banda) pega todas as combinações de baixo, que ficam marcadas. Banda = Só Banda + Banda + Voz + Banda + TV + Triple Play.
+- **Tocar numa combinação** filtra só ela.
+- **"Voz" é a LINHA** da base. O nome de cima é só o nome do produto, sem "total".
+- **Combinação repetida:** quem tem dois produtos aparece nos dois grupos. Triple Play aparece nos três.
+- **Produtos fora de Banda, Voz e TV:** DG, Casa Inteligente e acrônimos sem produto, como o AL_MT, entram só em "Todos os produtos".
+
+**O que segue os filtros:** o cartão principal inteiro (percentual, situação, mediana, gráficos e totais) e a tabela de dias/semanas/meses logo abaixo. O título da tabela mostra os filtros, ex.: "Dias · Vivo 1 · Instalação · TV". A lista de Regionais e as páginas Localidade e Pesquisa continuam sem esses filtros.
+
+**Outros comportamentos:**
+- **Combinação:** os 3 filtros valem juntos (ex.: Vivo 1 + Reparo + Banda).
+- **Limpar filtros** (funil do topo) zera os 3.
+- **Fechar a lista:** fecha ao escolher, ao tocar fora, no Esc ou no voltar do Android.
+
+### Dados · coluna nova TIPOS_OS no data.txt (SELECT v3)
+- **O que mudou:** o SELECT ganhou uma última coluna, **TIPOS_OS**, que conta as atividades da linha por acrônimo (tipo de OS + produto), no formato `ACRÔNIMO:atividades:com_chamada;...` (ex.: `IN_B:3:0;TT_B:22:1`).
+- **Por quê:** sem ela não dá para filtrar tipo de OS e produto. Uma linha por acrônimo deixaria o arquivo 6 a 8 vezes maior; assim cresce só uns 40% (9,5 MB para 13 MB).
+- **Conferência:** o app confere que a soma da TIPOS_OS bate com QTD_ATIVIDADES e QTD_ATIVIDADES_COM_CHAMADA de cada linha. Se não bater, o arquivo é recusado e fica a última cópia boa.
+- **Arquivo sem a coluna:** um data.txt antigo continua aceito. Só aparecem as cápsulas de Rede.
+- **Importante para o repositório oficial:** os filtros de Tipo de OS e Produto só aparecem se o data.txt publicado vier do SELECT v3 (com a coluna TIPOS_OS).
+
+### Arquivo novo · tipos-os.js (tabela de acrônimos)
+- **O que é:** a tabela TIPO_OS_ACRONIMO (55 acrônimos), embutida no app. Cada acrônimo tem o tipo de OS e o produto. Fica num arquivo separado e pequeno (5 KB) para ser fácil de ajustar.
+- **Como o app lê:**
+
+  | Na tabela | No app |
+  |---|---|
+  | Tipo de OS (TIPO_OS_GRUPO) | INSTALAÇÃO, ALTERAÇÃO, REPARO |
+  | Produto BANDA / LINHA / TV | Banda / Voz / TV |
+  | Produto BANDA + LINHA / BANDA + TV / TV + LINHA | Banda + Voz / Banda + TV / Voz + TV |
+  | Produto TRIPLE PLAY | Banda + Voz + TV |
+
+- **Acrônimo fora da tabela** (hoje só o AL_MT): o tipo vem do começo do nome (IN_ = Instalação; AL_/UP_/DO_ = Alteração; TT_/BD_ = Reparo), e ele fica sem produto.
+- **Arquivos do app:** `index.html` carrega o `tipos-os.js` antes do `app.js`, e o `sw.js` guarda ele para uso offline.
+
+---
+
 ## 3.12.0
 
 ### Página Painel · seletor de rede no cartão principal (Vivo 1 / Vivo 2 / Vivo 1 + 2)

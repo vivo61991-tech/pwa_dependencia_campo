@@ -64,13 +64,23 @@ main{padding:12px 12px calc(92px + var(--safe-b))}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
 /* valor do período */
 .hero{display:flex;align-items:flex-end;gap:12px;margin:2px 0 8px}
-/* seletor discreto da rede (Vivo 1 / Vivo 2 / Vivo 1 + 2), no espaço à direita do percentual */
-.rdbox{position:relative;margin-left:auto;align-self:flex-start;padding-top:4px}
-.rede{display:inline-flex;align-items:center;gap:3px;font-size:13px;font-weight:750;color:var(--p700,#642A90);background:none;border:0;padding:5px 2px 5px 8px;border-radius:9px;cursor:pointer;white-space:nowrap}
-.rede svg{width:15px;height:15px;opacity:.8}
-.rede:hover,.rede[aria-expanded="true"]{background:var(--p50)}
-.rede.so{cursor:default;opacity:.75;padding-right:8px}
-.rmenu{min-width:150px}
+/* cápsulas de filtro do cartão principal: Rede · Tipo de OS · Produto (entre a barra da mediana e o gráfico) */
+.fcaps{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px}
+.fcap{position:relative}
+.cap{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:650;color:var(--p700);background:var(--p50);border:1px solid var(--p100);border-radius:999px;padding:5px 8px 5px 11px;cursor:pointer;white-space:nowrap;line-height:1.2}
+.cap svg{width:13px;height:13px;opacity:.7}
+.cap.on{background:var(--p100);border-color:var(--p300);font-weight:750}
+.cap[aria-expanded="true"]{border-color:var(--p300)}
+.cap.so{cursor:default;opacity:.75;padding-right:11px}
+.fmenu{left:0;right:auto;min-width:170px}
+.fc-prod .fmenu{left:auto;right:0}
+.pmenu{min-width:250px;max-width:calc(100vw - 40px)}
+.pgr{padding:2px 0 6px}
+.pmenu .ppai{font-weight:750}
+.pfil{display:flex;flex-wrap:wrap;gap:5px;padding:0 6px 0 12px}
+.pmenu .pfil button{display:inline-flex;width:auto;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.pmenu .pfil button.sub{background:var(--p50);border-color:var(--p200);color:var(--p700)}
+.pmenu .pfil button.on{background:var(--p100);border-color:var(--p300);color:var(--p700);font-weight:750}
 .rdt{color:var(--p700,#642A90)}
 .big{font-size:44px;font-weight:750;letter-spacing:-1.2px;line-height:1}
 .pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
@@ -449,5 +459,6 @@ body:not(.pg-painel) .fab,.fab[hidden]{display:none}
 <script src="leaflet.js?v=1.9.4"></script>
 <script src="municipios.js?v=1"></script>
 <script src="mapa-base.js?v=1"></script>
-<script src="app.js?v=3.12.0"></script>
+<script src="tipos-os.js?v=1"></script>
+<script src="app.js?v=3.13.0"></script>
 </body></html>
