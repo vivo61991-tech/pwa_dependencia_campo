@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.15.2';
+  const APP_VERSION = '3.15.3';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -730,11 +730,12 @@
       else corpo += linhas[i];
     }
     const abas = tem ? `<div class="seg gabas" role="tablist">${[['R', 'Rede'], ['T', 'Tipo de OS'], ['P', 'Produto']].map(([k, n]) => `<button role="tab" data-grp="${k}" aria-selected="${aba === k}" class="${aba === k ? 'on' : ''}">${n}</button>`).join('')}</div>` : '';
-    const dica = aba === 'P' ? ' · toque num produto para ver as combinações' : '';
     return `<section class="card" id="cGrp"><div class="ch"><h2>Dependência por grupo · ${esc(rotuloCurto(p))}</h2></div>
       ${abas}<div class="gbs">${corpo}</div>
-      <div class="gleg"><i></i><span>dependência de ${aba === 'R' ? 'todas as redes' : aba === 'T' ? 'todos os tipos' : 'todos os produtos'}: ${pct(ref)}${dica}</span></div>
-      ${aba === 'P' ? '<p class="gnota">Quem tem 2 ou 3 produtos conta em cada um (Triple Play entra em Banda, Voz e TV).</p>' : ''}</section>`;
+      ${explica('grp', `A <b>linha preta</b> em cada barra é a dependência de ${aba === 'R' ? 'todas as redes' : aba === 'T' ? 'todos os tipos' : 'todos os produtos'} juntos: <b>${pct(ref)}</b>. Barra que passa da linha está acima da média.<br>
+        Cores: <b>verde</b> até a linha · <b>laranja</b> até 1,5 p.p. acima · <b>rosa</b> mais de 1,5 p.p. acima · <b>cinza</b> com menos de ${POUCO} atividades (percentual pouco confiável).<br>
+        Os números ao lado do nome são as atividades com chamada de um total de atividades.${aba === 'P' ? `<br>
+        Toque num produto para ver as combinações (barras mais claras). Quem tem 2 ou 3 produtos conta em cada um (Triple Play entra em Banda, Voz e TV).` : ''}`)}</section>`;
   }
   const filtroTxt = f => [f.r !== 'T' ? REDE_NOME[f.r] : '', f.t ? TIPO_OS_NOME[f.t] : '', f.p ? prodNome(f.p) : ''].filter(Boolean).join(' · ');
   function cardPrincipal(ini, k, meds, e, acaoFiltro, redes, f) {

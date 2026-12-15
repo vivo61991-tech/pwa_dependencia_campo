@@ -10,6 +10,27 @@ Os arquivos de cada versão vêm juntos no pacote. Cada item diz o que mudou e p
 
 ---
 
+## 3.15.3
+
+### Página Painel · "Dependência por grupo": explicação no ícone (i) e combinações mais claras
+- **Explicação escondida:** o texto do pé do cartão saiu da tela e foi para o **ícone de informação (i)**, igual aos outros cartões. Ao tocar no i, abre a explicação:
+  - a linha preta;
+  - as cores (verde, laranja, rosa e cinza);
+  - o que são os números "com chamada de total";
+  - na aba Produto, como abrir as combinações e o aviso de que quem tem 2 ou 3 produtos conta em cada um.
+- **Combinações mais claras:** as barras das combinações (Só Banda, Banda + Voz…) continuam com a mesma cor de situação do produto, mas num tom mais claro, para diferenciar do produto de cima.
+
+  | Situação | Produto | Combinação |
+  |---|---|---|
+  | Verde | #99CC33 | #cce69a |
+  | Laranja | #FF9901 | #ffcc80 |
+  | Rosa | #EC357D | #f7a8c6 |
+  | Cinza | #cfc6da | #e4deec |
+
+- **Por quê:** deixar o cartão mais limpo, no mesmo padrão dos outros, e separar visualmente produto e combinação.
+
+---
+
 ## 3.15.2
 
 ### Página Painel · "Dependência por grupo" com números inteiros
