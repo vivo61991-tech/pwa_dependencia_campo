@@ -10,6 +10,33 @@ Os arquivos de cada versão vêm juntos no pacote. Cada item diz o que mudou e p
 
 ---
 
+## 3.15.0
+
+### Página Painel · cartão novo "Dependência por grupo" (acima da lista de Regionais)
+- **O que mudou:** entre o cartão principal e a lista de Regionais, entrou um cartão que compara a dependência por **Rede**, **Tipo de OS** e **Produto** no período escolhido (dia, semana ou mês).
+  - **Topo:** 3 abas (Rede · Tipo de OS · Produto). O app abre na aba Produto.
+  - **Cada item:** nome, atividades e com chamada em letra pequena, o percentual à direita e uma barra horizontal do tamanho da dependência.
+  - **Linha preta vertical:** é a dependência de todos os itens da aba juntos (ex.: "dependência de todos os produtos: 13,4%"). A barra que passa da linha está acima da média.
+  - **Cor da barra e do percentual:**
+
+    | Comparação com a linha | Cor |
+    |---|---|
+    | Até a linha | verde |
+    | Até 1,5 p.p. acima | laranja |
+    | Mais de 1,5 p.p. acima | rosa |
+    | Menos de 20 atividades | cinza (percentual pouco confiável) |
+    | Sem atividades | barra vazia, com "sem atividades" e "—" |
+
+  - **Aba Produto:** mostra Banda, Voz e TV. Tocar num produto abre as combinações dele logo abaixo, recuadas e com barra mais fina (ex.: Banda → Só Banda · Banda + Voz · Banda + TV · Triple Play). Tocar de novo fecha. Só um produto fica aberto por vez, e o app abre com Banda aberto.
+  - **Nota da aba Produto:** "Quem tem 2 ou 3 produtos conta em cada um (Triple Play entra em Banda, Voz e TV)".
+- **Como conversa com os filtros:**
+  - **Filtros que valem:** respeita o período, o filtro de regional/cluster do Painel e os filtros das cápsulas.
+  - **A aba ignora o próprio filtro** para dar a comparação. Ex.: com **Reparo** escolhido, a aba Tipo de OS mostra Instalação, Alteração e Reparo (com o Reparo sublinhado em roxo), e as abas Rede e Produto mostram só os números do Reparo.
+- **Arquivo antigo** (sem a coluna TIPOS_OS): o cartão aparece só com a comparação de Rede, sem abas.
+- **Por quê:** pedido para ver, na primeira tela, o volume e a dependência por Rede, Tipo de OS e Produto, com as combinações dentro de Produto. Foi a sugestão nº 2 das 3 apresentadas.
+
+---
+
 ## 3.14.1
 
 ### Página Painel · total e média da janela nos títulos dos gráficos
