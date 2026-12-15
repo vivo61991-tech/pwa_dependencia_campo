@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.15.0';
+  const APP_VERSION = '3.15.1';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -220,8 +220,8 @@
     per: 'DIA', wd: -1, sel: null, fim: null, alvo: null, menu: false,   // período: o MESMO nas 3 páginas
     esc: null,                                     // filtro do painel: { t: 'R' | 'C', k }
     rede: 'T',                                     // rede do cartão principal do painel: T = Vivo 1 + 2 · V1 · V2
-    tipo: '', prod: '',
-    grp: 'P', grpAb: 1,                            // cartão "Dependência por grupo": aba (R = rede · T = tipo de OS · P = produto) e produto aberto (1/2/4, 0 = nenhum)                            // tipo de OS (I/A/R) e produto (P1/P2/P4 = grupo · C1..C7 = combinação)
+    tipo: '', prod: '',                            // tipo de OS (I/A/R) e produto (P1/P2/P4 = grupo · C1..C7 = combinação)
+    grp: 'P', grpAb: 0,                            // cartão "Dependência por grupo": aba (R/T/P) e produto aberto (1/2/4; 0 = todos retraídos, padrão)
     abertas: new Set(), info: new Set(), evN: 60, ord: 'ATIV', dir: -1, todos: false, faixa: false,
     mapModo: 'R', mapSel: null, mapFit: true, mapMet: 'ATIV', ordPg: {},      // localidade: R = regionais/clusters · U = estados/cidades
     pqTipo: 'R', pqTexto: '', pq: null, pqAberta: false, pqCaixa: false,   // pesquisa

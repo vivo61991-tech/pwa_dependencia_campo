@@ -10,6 +10,15 @@ Os arquivos de cada versão vêm juntos no pacote. Cada item diz o que mudou e p
 
 ---
 
+## 3.15.1
+
+### Página Painel · "Dependência por grupo" abre com os produtos retraídos
+- **O que mudou:** na aba Produto, Banda, Voz e TV começam todos fechados. As combinações só aparecem quando a pessoa toca no produto.
+- **Antes:** Banda já vinha aberto.
+- **Por quê:** pedido para Banda seguir o mesmo padrão dos outros produtos.
+
+---
+
 ## 3.15.0
 
 ### Página Painel · cartão novo "Dependência por grupo" (acima da lista de Regionais)
