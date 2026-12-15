@@ -10,6 +10,21 @@ Os arquivos de cada versão vêm juntos no pacote. Cada item diz o que mudou e p
 
 ---
 
+## 3.14.1
+
+### Página Painel · total e média da janela nos títulos dos gráficos
+- **O que mudou:** nos dois gráficos de barras do cartão principal, o título ganhou um número na ponta direita, alinhado à direita, na mesma cor e no mesmo estilo do título, sem destaque.
+  - **"Atividades por dia/semana/mês":** mostra o **total** de atividades das barras na tela, ex.: "TOTAL 106.597", que é a soma das 7 barras.
+  - **"Dependência por dia/semana/mês":** mostra a **média** da dependência dessas mesmas barras, ex.: "MÉDIA 9,8%".
+- **Como a média é calculada:** é a dependência das barras juntas: total com chamada ÷ total de atividades das 7 barras. Não é a média simples dos 7 percentuais, então um dia com pouco movimento não pesa igual a um dia cheio.
+- **Acompanha tudo:**
+  - **Janela:** muda ao andar com ‹ › ou ao tocar numa barra, quando a janela de 7 se move.
+  - **Visão:** vale para Dia, Semana e Mês.
+  - **Filtros:** segue os filtros de rede, tipo de OS e produto, e o filtro de regional/cluster.
+- **Por quê:** dar uma noção rápida do volume e da dependência média do período que está na tela, enquanto a pessoa navega pelas datas.
+
+---
+
 ## 3.14.0
 
 ### App todo · os filtros de Rede, Tipo de OS e Produto valem para tudo

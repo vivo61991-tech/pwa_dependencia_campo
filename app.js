@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.14.0';
+  const APP_VERSION = '3.14.1';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -702,6 +702,9 @@
     const completos = cur.completo && prev && prev.completo;
     const temParcial = P.slice(ini, ini + k).some(p => !p.completo);
     const legParc = `<span><i class="hch"></i>${S.per === 'SEMANA' ? 'semana em aberto' : 'mês em aberto'} (parcial)</span>`;
+    // resumo da janela que está na tela (7 dias/semanas/meses): soma das atividades e dependência do conjunto
+    const jan = Array.from({ length: k }, (_, j) => valor(P[ini + j]));
+    const janA = jan.reduce((s, x) => s + x.a, 0), janC = jan.reduce((s, x) => s + x.c, 0);
     const kv = [['Atividades', v.a, vp && vp.a, 'neu'], ['Com chamada', v.c, vp && vp.c, 'mau'], ['Sem chamada', v.a - v.c, vp && vp.a - vp.c, 'bom']];
     const html = `<section class="card" id="cPrin">
      ${navBar()}
@@ -711,9 +714,9 @@
      <div style="margin-top:10px"><div class="mtrack"><div class="mfill" style="width:${fill}%;background:${COR[st]}"></div>${mk == null ? '' : `<div class="mmark" style="left:${mk}%"></div>`}</div>
      <div class="mleg"><span style="left:0">0%</span>${mk == null ? '' : `<span style="left:${mk}%;transform:translateX(-50%)">mediana ${pct(med)}</span>`}<span style="right:0">${pct0(hiT)}</span></div></div>
      ${filtrosCartao(f)}
-     <div class="divi"><div class="lbl"><span>Atividades ${porUnid()}</span></div>${chartAtiv(ini, k, meds)}
+     <div class="divi"><div class="lbl lbl2"><span>Atividades ${porUnid()}</span><span class="lsum" title="Soma das atividades das ${k} barras do gráfico">total ${fmtInt(janA)}</span></div>${chartAtiv(ini, k, meds)}
        <div class="leg"><span><i style="background:${COM}"></i>com chamada</span><span><i style="background:${SEM}"></i>sem chamada</span><span><svg width="22" height="10" style="vertical-align:-1px;margin-right:4px"><path d="M1,7 C6,7 7,3 11,3 S16,7 21,6" fill="none" stroke="${LINHA}" stroke-width="2.4" stroke-linecap="round"/><circle cx="11" cy="5" r="3.2" fill="#fff" stroke="${LINHA}" stroke-width="2"/></svg>Dependência (eixo à direita)</span>${temParcial ? legParc : ''}</div></div>
-     <div class="divi"><div class="lbl"><span>Dependência ${porUnid()}</span></div>${chartDC(ini, k, meds)}
+     <div class="divi"><div class="lbl lbl2"><span>Dependência ${porUnid()}</span><span class="lsum" title="Dependência das ${k} barras juntas: com chamada ÷ atividades">média ${pct(janA ? janC / janA : null)}</span></div>${chartDC(ini, k, meds)}
        <div class="leg"><span><i style="background:#99CC33"></i>Normal</span><span><i style="background:#FF9901"></i>Em atenção</span><span><i style="background:#EC357D"></i>Crítico</span><span>- - mediana ${demais()}</span>${temParcial ? legParc : ''}</div>
        ${explica('dc', `Normal = na mediana ou abaixo · Em atenção = até ${Math.round(ATENCAO * 100)}% acima · Crítico = mais de ${Math.round(ATENCAO * 100)}% acima. Toque numa coluna${S.pg === 'painel' ? ' ou numa linha da tabela' : ''}, ou use ‹ ›, para trocar ${S.per === 'MES' ? 'o mês' : S.per === 'SEMANA' ? 'a semana' : 'o dia'}${S.per === 'DIA' ? ' (ou toque na data para abrir o calendário)' : ''}. A data vale para as 3 páginas.`)}</div>
      <div class="divi"><div class="stats">${kv.map(([kk, a, b, tp]) => `<div class="st"><div class="k">${kk}</div><div class="v num">${fmtInt(a)}</div><div class="x">${prev ? varQ(a, b, completos, tp) : '<span class="neu">—</span>'}</div></div>`).join('')}</div></div>
