@@ -10,6 +10,14 @@ Os arquivos de cada versão vêm juntos no pacote. Cada item diz o que mudou e p
 
 ---
 
+## 3.15.2
+
+### Página Painel · "Dependência por grupo" com números inteiros
+- **O que mudou:** ao lado do nome de cada item, em vez de "328,1 mil ativ · 36,2 mil c/ ch.", aparece só **"36.230 de 328.130"**, ou seja, as atividades com chamada de um total de atividades, com os números inteiros.
+- **Por quê:** pedido para ficar mais simples e com o número exato.
+
+---
+
 ## 3.15.1
 
 ### Página Painel · "Dependência por grupo" abre com os produtos retraídos

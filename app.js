@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.15.1';
+  const APP_VERSION = '3.15.2';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -695,7 +695,6 @@
   // Cada aba compara os itens de um filtro (rede, tipo de OS ou produto) no período e recorte escolhidos.
   // A aba ignora o próprio filtro e respeita os outros dois (ex.: com Reparo escolhido, a aba Produto mostra os produtos do Reparo
   // e a aba Tipo de OS mostra os 3 tipos, com o Reparo marcado). A linha preta = dependência de todos os itens juntos.
-  const fmtCurto = n => n >= 10000 ? (n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : fmtInt(n);
   const POUCO = 20;          // abaixo disso o percentual aparece apagado (pouco volume)
   function cardGrupos() {
     const tem = !!D.tipos, aba = tem ? S.grp : 'R', p = P[S.sel], e = S.esc;
@@ -719,7 +718,7 @@
       const ab = pai && S.grpAb === pai;
       const marc = atual && (atual === it[0]) ? ' sel' : '';
       const seta = pai ? `<svg class="gch${ab ? ' ab' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>` : '';
-      const txt = v.a ? `${fmtCurto(v.a)} ativ · ${fmtCurto(v.c)} c/ ch.` : 'sem atividades';
+      const txt = v.a ? `${fmtInt(v.c)} de ${fmtInt(v.a)}` : 'sem atividades';   // com chamada de atividades
       return `<${pai ? `button data-grpab="${pai}"` : 'div'} class="gb${fi ? ' fi' : ''}${pai ? ' pai' : ''}${marc}"${pai ? ` aria-expanded="${ab}"` : ''}>
         <div class="gt"><span class="gn">${seta}<b>${esc(it[1])}</b> <small class="num">${txt}</small></span><span class="gp num ${pouco ? 'pouco' : 'c-' + c}"${pouco ? ` title="Menos de ${POUCO} atividades: percentual pouco confiável"` : ''}>${x == null ? '—' : pct(x)}</span></div>
         <div class="gtr"><i class="g-${c}" style="width:${Math.min(100, (x || 0) / mx * 100)}%"></i>${ref != null ? `<span class="gref" style="left:${ref / mx * 100}%"></span>` : ''}</div></${pai ? 'button' : 'div'}>`;

@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v3.15.1)
+# Painel - Dependência de Campo (v3.15.2)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -156,4 +156,7 @@ Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o bo
 
 ## Novidades da 3.15.1
 - Painel: no cartão "Dependência por grupo", os produtos (Banda, Voz e TV) abrem sempre retraídos.
+
+## Novidades da 3.15.2
+- Painel: no cartão "Dependência por grupo", cada item mostra "com chamada de atividades" em números inteiros (ex.: 36.230 de 328.130).
 
