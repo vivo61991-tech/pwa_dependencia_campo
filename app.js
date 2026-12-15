@@ -1,7 +1,7 @@
 /* Dependência de Campo — app (modelo da Repaginação do Nível de Serviço): Painel · Localidade · Pesquisa */
 (function () {
   'use strict';
-  const APP_VERSION = '3.13.1';
+  const APP_VERSION = '3.14.0';
   const FORMATO = 3;                           // formato da cópia salva no aparelho (mudou: agora guarda cada local)
   const $ = s => document.querySelector(s);
 
@@ -272,28 +272,26 @@
   // a escolha de produto tem atividade no tipo t?
   const prodTem = (t, pr) => { if (!pr || !TEM) return true; const ok = prodOk(pr); return TEM[t || ''].some((v, m) => v && m && ok[m]); };
   const FIL0 = { r: 'T', t: '', p: '' };
-  let FIL = FIL0;            // filtro (rede, tipo de OS, produto) dos cartões que estão sendo desenhados
+  let FIL = FIL0;            // filtro (rede, tipo de OS, produto) que vale para o app inteiro (montado a cada render)
+  const filDoEstado = () => ({ r: S.rede, t: D && D.tipos ? S.tipo : '', p: D && D.tipos ? S.prod : '' });
+  // atividades e com chamada da linha i do arquivo dentro do filtro f (null = fora do filtro)
+  function linhaNoFiltro(i, f, T, ok) {
+    if (f.r !== 'T' && REDES[D.rl[i]] !== f.r) return null;
+    if (!T) return [D.ra[i], D.rc[i]];
+    let a = 0, c = 0;
+    for (let k = T.rt[i]; k < T.rt[i + 1]; k++) { const ct = ACAT[T.ek[k]]; if ((f.t && ct.t !== f.t) || !ok[ct.m]) continue; a += T.ea[k]; c += T.ec[k]; }
+    return a ? [a, c] : null;
+  }
   const semFiltro = f => f.r === 'T' && !f.t && !f.p;
   function setD(d) { D = d; SEMANAS = null; AG = new Map(); REDES = D.locs.map(redeDe); ACAT = D.tipos ? D.tipos.acrs.map(catDe) : []; montarTem(); DIM = montarDim(); }
-  // redes que existem dentro do recorte e (e nulo = a base toda)
-  function redesNo(e) {
-    const f = e ? CHAVE_DE[e.t] : null, out = new Set();
-    for (let i = 0; i < D.locs.length && out.size < 2; i++) if (!f || f(D.locs[i]) === e.k) out.add(REDES[i]);
-    return out;
-  }
-  function agg(p, f = FIL0) {
+  function agg(p, f = FIL) {
     const r = f.r, T = D.tipos && (f.t || f.p) ? D.tipos : null, ok = T ? prodOk(f.p) : null;
     const id = p.tipo + p.inicio + '|' + r + '|' + (T ? f.t + '|' + f.p : ''); let g = AG.get(id); if (g) return g;
     g = { R: {}, C: {}, U: {}, M: {}, E: {}, A: {}, T: { a: 0, c: 0 } };
     const soma = (o, k, a, c, comSub) => { let x = o[k]; if (!x) { x = o[k] = comSub ? { a: 0, c: 0, sub: {} } : { a: 0, c: 0 }; } x.a += a; x.c += c; return x; };
     for (const [s, e] of (p.rg || [p.r])) for (let i = s; i < e; i++) {
-      if (r !== 'T' && REDES[D.rl[i]] !== r) continue;
-      let a = D.ra[i], c = D.rc[i];
-      if (T) {
-        a = 0; c = 0;
-        for (let k = T.rt[i]; k < T.rt[i + 1]; k++) { const ct = ACAT[T.ek[k]]; if ((f.t && ct.t !== f.t) || !ok[ct.m]) continue; a += T.ea[k]; c += T.ec[k]; }
-        if (!a) continue;
-      }
+      const ac = linhaNoFiltro(i, f, T, ok); if (!ac) continue;
+      const a = ac[0], c = ac[1];
       const L = D.locs[D.rl[i]];
       g.T.a += a; g.T.c += c;
       const reg = L[2] || SEM_REGIONAL, cl = L[3] || SEM_REGIONAL, uf = L[4] || SEM_REGIONAL, cid = L[6] || SEM_REGIONAL;
@@ -674,12 +672,10 @@
   // 3 cápsulas discretas entre a barra da mediana e o gráfico de atividades: Rede · Tipo de OS · Produto.
   // Cada uma abre uma lista no próprio cartão. Sem nada escolhido, a cápsula mostra só o nome do filtro.
   const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-  function filtrosCartao(redes, f) {
+  function filtrosCartao(f = FIL) {
     const cap = (m, rot, on, menu, rotAria) => `<div class="fcap fc-${m}"><button class="cap${on ? ' on' : ''}" data-act="fmenu" data-m="${m}" aria-haspopup="menu" aria-expanded="${S.menu === m}" aria-label="${esc(rotAria)}"><span class="ct">${esc(rot)}</span>${CHEV}</button>${S.menu === m ? menu : ''}</div>`;
     const ck = on => on ? IC.ck : '';
-    let rede;
-    if (redes.size < 2) { const so = [...redes][0]; rede = so ? `<div class="fcap"><span class="cap so" title="Este recorte só tem ${REDE_NOME[so]}">${REDE_NOME[so]}</span></div>` : ''; }
-    else rede = cap('rede', f.r === 'T' ? 'Rede' : REDE_NOME[f.r], f.r !== 'T',
+    const rede = cap('rede', f.r === 'T' ? 'Rede' : REDE_NOME[f.r], f.r !== 'T',
       `<div class="menu fmenu" role="menu">${['V1', 'V2', 'T'].map(r => `<button data-rede="${r}" class="${f.r === r ? 'on' : ''}">${REDE_NOME[r]} ${ck(f.r === r)}</button>`).join('')}</div>`, 'Rede: ' + REDE_NOME[f.r]);
     if (!D.tipos) return `<div class="fcaps">${rede}</div>`;
     const tipo = cap('tipo', f.t ? TIPO_OS_NOME[f.t] : 'Tipo de OS', !!f.t,
@@ -714,7 +710,7 @@
      <div class="vs">${prev ? `${varDC(dc, dcp)} vs ${esc(vsRotulo(prev))} · ` : ''}${dist == null ? '' : `<b class="${dist <= 0 ? 'up' : 'dn'}">${pp(dist)} ${dist <= 0 ? 'abaixo' : 'acima'} da mediana</b>`}</div>
      <div style="margin-top:10px"><div class="mtrack"><div class="mfill" style="width:${fill}%;background:${COR[st]}"></div>${mk == null ? '' : `<div class="mmark" style="left:${mk}%"></div>`}</div>
      <div class="mleg"><span style="left:0">0%</span>${mk == null ? '' : `<span style="left:${mk}%;transform:translateX(-50%)">mediana ${pct(med)}</span>`}<span style="right:0">${pct0(hiT)}</span></div></div>
-     ${redes ? filtrosCartao(redes, f) : ''}
+     ${filtrosCartao(f)}
      <div class="divi"><div class="lbl"><span>Atividades ${porUnid()}</span></div>${chartAtiv(ini, k, meds)}
        <div class="leg"><span><i style="background:${COM}"></i>com chamada</span><span><i style="background:${SEM}"></i>sem chamada</span><span><svg width="22" height="10" style="vertical-align:-1px;margin-right:4px"><path d="M1,7 C6,7 7,3 11,3 S16,7 21,6" fill="none" stroke="${LINHA}" stroke-width="2.4" stroke-linecap="round"/><circle cx="11" cy="5" r="3.2" fill="#fff" stroke="${LINHA}" stroke-width="2"/></svg>Dependência (eixo à direita)</span>${temParcial ? legParc : ''}</div></div>
      <div class="divi"><div class="lbl"><span>Dependência ${porUnid()}</span></div>${chartDC(ini, k, meds)}
@@ -782,7 +778,7 @@
       ${explica('ls', `${dica} · toque de novo na ordenação para inverter. Cor = situação contra a mediana ${demais()} da própria ${modo === 'R' ? 'regional ou cluster' : 'UF ou cidade'}${vsTxt ? `; embaixo, a variação contra ${vsTxt} (p.p.)` : ''}.`)}</section>`;
   }
 
-  function cardTabela(ini, k, meds, f = FIL0) {
+  function cardTabela(ini, k, meds, f = FIL) {
     ESC = S.esc;
     const idx = [];
     if (S.todos) for (let i = P.length - 1; i >= 0; i--) idx.push(i);
@@ -958,6 +954,7 @@
     const grupos = Object.keys(g[modo]).filter(k => k !== SEM_REGIONAL).sort((a, b) => g[modo][b].a - g[modo][a].a);
     return `<section class="card" id="cMapa">
       ${navBar()}
+      ${filtrosCartao()}
       <div class="seg modo" role="tablist" aria-label="Ver o mapa por"><button data-mapmodo="R" class="${modo === 'R' ? 'on' : ''}">Regionais › Clusters</button><button data-mapmodo="U" class="${modo === 'U' ? 'on' : ''}">Estados › Cidades</button></div>
       <div class="mmet" role="group" aria-label="O que o mapa mostra"><span class="lbl">O mapa mostra</span><div class="seg">${[['ATIV', 'Atividades'], ['COM', 'Chamadas'], ['DC', 'Dependência'], ['VAR', 'Var. dep.']].map(([id, tx]) => `<button data-mapmet="${id}" class="${S.mapMet === id ? 'on' : ''}" aria-pressed="${S.mapMet === id}">${tx}</button>`).join('')}</div></div>
       <div class="mapwrap"><div id="mapSlot"></div><div class="mapnet" id="mapaNet" hidden>Sem internet: os nomes das cidades no fundo do mapa não aparecem. O resto funciona.</div>
@@ -1051,6 +1048,7 @@
           <div class="rl"><span>vs ${esc(prev ? vsRotulo(prev) : 'anterior')}</span><b>${prev ? varDC(dc, dcp) : '<span class="neu">—</span>'}</b></div>
         </div>
       </div>
+      ${filtrosCartao()}
       <div class="qtd"><div><b class="num">${fmtInt(v.a)}</b><span>atividades</span></div><div><b class="num">${fmtInt(v.c)}</b><span>com chamada</span></div><div><b class="num">${fmtInt(v.a - v.c)}</b><span>sem chamada</span></div></div>
     </section>`;
   }
@@ -1145,11 +1143,13 @@
   // soma, num período, as atividades de cada recorte do tipo T que estão DENTRO do recorte e (e nulo = tudo)
   function filhosNo(p, e, T) {
     const out = {}, fe = e ? CHAVE_DE[e.t] : null, ft = CHAVE_DE[T];
+    const f = FIL, TT = D.tipos && (f.t || f.p) ? D.tipos : null, ok = TT ? prodOk(f.p) : null;   // segue os filtros de rede, tipo e produto
     for (const [s0, e0] of (p.rg || [p.r])) for (let i = s0; i < e0; i++) {
       const L = D.locs[D.rl[i]];
       if (fe && fe(L) !== e.k) continue;
       const k = ft(L); if (!k) continue;
-      const x = out[k] || (out[k] = { a: 0, c: 0 }); x.a += D.ra[i]; x.c += D.rc[i];
+      const ac = linhaNoFiltro(i, f, TT, ok); if (!ac) continue;
+      const x = out[k] || (out[k] = { a: 0, c: 0 }); x.a += ac[0]; x.c += ac[1];
     }
     return out;
   }
@@ -1519,6 +1519,7 @@
     const ini = S.fim - k + 1;
     m.classList.toggle('anima', !!anima);
     const rod = `<div class="footer">Dependência de Campo v${APP_VERSION} · dados até ${fmtData(D.dataRef)}</div>`;
+    FIL = filDoEstado();      // rede, tipo de OS e produto valem para as 3 páginas, listas, mapa, análises e pop-ups
     if (S.pg === 'mapa') {
       m.innerHTML = cardMapa() + cardLista(S.mapModo, S.mapSel, corDe(S.mapModo), 'O mapa e a lista filtram um ao outro: toque num nome aqui, numa sigla ou num círculo do mapa · seta abre ' + (S.mapModo === 'R' ? 'os clusters' : 'as cidades'), S.mapSel) + rod;
       $('#mapSlot').replaceWith(mapEl);
@@ -1531,15 +1532,8 @@
       ESC = S.pq; const meds = medianas(P, S.pq); ESC = null;
       m.innerHTML = cardPesquisa() + cardResumoPesq(S.pq, meds) + chartEvolucao(S.pq, meds) + cardsAnalise(S.pq, meds) + cardCalor(S.pq, meds) + rod;
     } else {
-      // a rede escolhida vale para o cartão principal e para a tabela de períodos (a lista de regionais fica com as duas)
-      const redes = redesNo(S.esc), rd = redes.has(S.rede) && redes.size > 1 ? S.rede : 'T';
-      const f = { r: rd, t: D.tipos ? S.tipo : '', p: D.tipos ? S.prod : '' };
-      let cp, tb;
-      try {
-        FIL = f;
-        ESC = S.esc; const meds = medianas(P, S.esc); ESC = null;
-        cp = cardPrincipal(ini, k, meds, S.esc, 'semesc', redes, f); tb = cardTabela(ini, k, meds, f);
-      } finally { FIL = FIL0; ESC = null; }
+      ESC = S.esc; const meds = medianas(P, S.esc); ESC = null;
+      const cp = cardPrincipal(ini, k, meds, S.esc, 'semesc', null, FIL), tb = cardTabela(ini, k, meds, FIL);
       m.innerHTML = faixa() + cp + cardLista('R', S.esc, null, 'Toque no nome para ver a regional ou o cluster no painel inteiro · seta abre os clusters') + tb + rod;
     }
     $('#bLimpar').disabled = naMaisRecente() && !S.esc && !S.mapSel && !S.pq && S.rede === 'T' && !S.tipo && !S.prod;

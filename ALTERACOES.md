@@ -10,6 +10,26 @@ Os arquivos de cada versão vêm juntos no pacote. Cada item diz o que mudou e p
 
 ---
 
+## 3.14.0
+
+### App todo · os filtros de Rede, Tipo de OS e Produto valem para tudo
+- **O que mudou:** os 3 filtros agora valem para o app inteiro, e não só para o cartão principal:
+  - **Painel:** cartão principal, lista de Regionais/Clusters e tabela de dias/semanas/meses.
+  - **Localidade:** mapa (círculos, tamanhos, cores e balões), siglas e lista embaixo do mapa.
+  - **Pesquisa:** busca (números de cada item), cartão do resumo, Evolução, os 6 cartões da Análise (inclusive o "mais crítico", que compara os filhos já com o filtro), pop-ups da Análise e calendário de calor.
+  - **Medianas e situação** (Normal, Atenção, Crítico): calculadas com o filtro, ou seja, comparam a dependência do Reparo com o histórico do próprio Reparo, e assim por diante.
+- **Onde aparecem:** as 3 cápsulas aparecem nas 3 páginas, sempre com a mesma escolha.
+  - **Painel:** entre a barra da mediana e o gráfico.
+  - **Localidade:** logo abaixo da data, acima de "Regionais › Clusters".
+  - **Pesquisa:** dentro do cartão do resumo, abaixo do anel da dependência.
+  - **Trocar em qualquer página** muda nas outras.
+- **Por quê:** com o filtro só no cartão, o cartão mostrava zero (ex.: Reparo + TV) e a lista de Regionais continuava com números de tudo. A pessoa precisa analisar a situação de um reparo, de uma alteração ou de um produto específico em todas as telas.
+- **Rede:** a cápsula agora é sempre escolhível, mesmo num filtro de regional que só tem uma rede (antes mostrava o nome apagado). Se a rede escolhida não existe no recorte, os números ficam zerados, o que mostra a realidade.
+- **Conferência:** com qualquer filtro, a soma das regionais da lista bate com o cartão principal, e o total da Pesquisa e o do mapa batem com o Painel. O botão Limpar filtros (funil) volta tudo ao total.
+- **Arquivo antigo** (sem a coluna TIPOS_OS): só a cápsula de Rede aparece, nas 3 páginas.
+
+---
+
 ## 3.13.1
 
 ### Página Painel · cápsulas de filtro com a mesma largura

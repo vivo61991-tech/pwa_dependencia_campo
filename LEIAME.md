@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v3.13.1)
+# Painel - Dependência de Campo (v3.14.0)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
@@ -144,4 +144,7 @@ Se algum aparelho ficar parado ao abrir, depois de 20 segundos o app mostra o bo
 ## Novidades da 3.13.1
 - Painel: as 3 cápsulas de filtro com a mesma largura, ocupando a linha toda.
 - As combinações de produto que não existem no tipo de OS escolhido ficam apagadas (ex.: no Reparo só há produto sozinho).
+
+## Novidades da 3.14.0
+- Os filtros de Rede, Tipo de OS e Produto valem para o app inteiro (Painel, Localidade, Pesquisa, Análise, pop-ups, mapa e listas), com as mesmas cápsulas nas 3 páginas.
 
