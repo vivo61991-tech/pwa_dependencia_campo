@@ -1,4 +1,4 @@
-# Painel - Dependência de Campo (v3.15.3)
+# Painel - Dependência de Campo (v4.0.1 · React + Vite; texto abaixo é o da v3.15.3, veja mudancas-claude.md para a publicação)
 
 Atividades com e sem chamada e a **Dependência de Campo** (atividades com chamada ÷ atividades) por **Dia** e **Mês**, por regional e cluster. É alimentado pelo `data.txt`, o TXT do SELECT `select_atividades_chamadas_dia_mes.sql`.
 
