@@ -10,6 +10,20 @@ Os arquivos de cada versão vêm juntos no pacote. Cada item diz o que mudou e p
 
 ---
 
+## 4.0.1 — desempenho (abrir mais rápido e gastar menos bateria/dados)
+
+Sem mudança de funcionamento, regra, dado ou formato. Só o jeito de carregar. Troca o rodapé para "v4.0.1" e as mudanças abaixo. Nenhum texto da tela mudou, exceto o aviso novo "Não foi possível carregar o mapa. Tente de novo." (só aparece se o mapa não conseguir baixar).
+
+- **`data.txt` só é relido quando mudou** (`src/domain/carga.js`): o app pergunta ao servidor se o arquivo mudou (ETag/Last-Modified, sem o `?t=` que forçava baixar tudo). Se for o mesmo arquivo da cópia que já está na tela, ele não lê os 12 MB, não reprocessa e não regrava no aparelho. Se o servidor não informar ETag, ou se o arquivo mudou, o caminho é o de antes. A cópia no IndexedDB ganhou um campo extra `etag` (a cópia antiga continua sendo lida normalmente).
+- **Conferência de gravação mais leve** (`src/utils/dados.js`): depois de gravar, em vez de comparar os dois JSON inteiros (~3 MB cada), confere tamanho/contagens (formato, data de referência, linhas, períodos, locais, séries e tipos).
+- **Mapa sob demanda** (`index.html`, `src/utils/libsMapa.js`, `CartaoMapa.jsx`, `estado.js`): `leaflet.js`/`leaflet.css`, `mapa-base.js` e `municipios.js` (~500 KB) só são carregados quando a página Localidade mostra o mapa pela primeira vez. A conta de posição das cidades e clusters (IBGE/arquivo/centro) foi separada de `montarDim()` para `posicionar()`, que roda na primeira vez que o mapa desenha; o resultado é o mesmo. `tipos-os.js` continua carregando na abertura (os dados precisam dele).
+- **Service worker novo** (`public/sw.js`): página inicial com rede primeiro, mas espera no máximo 4 s e então abre a cópia guardada (antes ficava esperando a rede); arquivos de `assets/` (nome com hash) vêm da cópia; os demais arquivos vêm da cópia e se atualizam em segundo plano. A lista de instalação deixou de citar o `app.js` que não existe mais, e passa a guardar os arquivos `assets/` lidos do `index.html`, então o app abre offline já depois da primeira visita. Ao ativar, só apaga cópias `dc-painel-v…` antigas (antes apagava todas as cópias do mesmo endereço).
+
+## 4.0.0 — reestruturação para React (Vite)
+
+Sem mudança de funcionamento, textos, regras ou dados. Mudou a base do projeto: agora é React + Vite e a publicação passa a ser a pasta `dist/` gerada por `npm run build` (ver `mudancas-claude.md`). O app tem 3 rotas (`#/painel`, `#/localidade`, `#/pesquisa`) e cada tela é feita de componentes isolados, um por cartão, na própria pasta.
+
+
 ## 3.15.3
 
 ### Página Painel · "Dependência por grupo": explicação no ícone (i) e combinações mais claras
